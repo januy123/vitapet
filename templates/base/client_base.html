@@ -1,0 +1,52 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitaPet Client</title>
+
+    <!-- GLOBAL DASHBOARD CSS -->
+    <link rel="stylesheet" href="{% static 'css/dashboard_client.css' %}">
+
+    <!-- PAGE-LEVEL CSS LOADED IN CHILD TEMPLATES -->
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="top-navbar">
+    <div class="left">
+        <h1 class="clinic-name"> VitaPet Clinic</h1>
+    </div>
+    <div class="right">
+        <img src="{% static 'css/images/dogg.png' %}" class="user-img">
+        <span class="username">{{ request.user.username }}</span>
+    </div>
+</nav>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <ul>
+            <li><a href="/users/dashboard/"> Dashboard</a></li>
+            <li><a href="/appointments/book/"> Book Appointment</a></li>
+            <li><a href="/appointments/my/"> My Appointments</a></li>
+            <li><a href="/pets/"> My Pets</a></li>
+            <li><a href="/users/profile/"> Profile</a></li>
+            <li><a href="/users/logout/"> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main" style="padding: 25px;">
+        {% block content %}{% endblock %}
+    </main>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+<tr>
+    <td>{{ appt.pet.name }}</td>
+    <td>{{ appt.service.name }}</td>
+    <td>{{ appt.vet.user.get_full_name|default:appt.vet.user.username }}</td>
+    <td>{{ appt.start|date:"Y-m-d H:i" }}</td>
+    <td>{{ appt.get_status_display }}</td>
+</tr>

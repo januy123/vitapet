@@ -1,0 +1,39 @@
+<style>
+/* highlight when selected */
+.selected-slot {
+    background: #ff6b9e !important;
+    color: white !important;
+    border: 2px solid #d6336c !important;
+}
+
+/* default slot button (safe in case wala ka pang CSS) */
+.slot-button {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    cursor: pointer;
+    background: #fff;
+    transition: 0.2s;
+    width: 100%;
+}
+
+.slot-button:hover {
+    background: #ffe3ee;
+}
+
+.slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+}
+</style>
+
+{% if slots %}
+  <div class="slots-grid">
+    {% for s in slots %}
+      <button class="slot-button" data-start="{{ s.start }}">{{ s.label }}</button>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>No available slots for that date.</p>
+{% endif %}

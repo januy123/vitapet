@@ -1,0 +1,206 @@
+/* GENERAL --------------------------------------------------- */
+body {
+    background: #fef6fa; /* soft pinkish white */
+    font-family: "Inter", sans-serif;
+}
+
+h2 {
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+/* FORM CONTAINER -------------------------------------------- */
+.form-container {
+    width: 100%;
+    max-width: 750px; /* wider for landscape */
+    background: #ffffff;
+    padding: 35px;
+    margin: 30px auto;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    transition: 0.3s ease;
+}
+
+.form-container:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(255, 99, 167, 0.15);
+}
+
+/* LANDSCAPE FORM (Two Columns) ---------------------------------- */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;   /* horizontal spacing */
+    row-gap: 28px;      /* vertical spacing */
+}
+
+/* Ensure spacing between fields */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px; /* space between label and input */
+}
+
+@media (max-width: 600px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* FORM FIELDS ------------------------------------------------ */
+label {
+    font-weight: 600;
+    color: #444;
+    display: block;
+}
+
+input[type="text"],
+input[type="date"],
+select {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #e4c5d3;
+    font-size: 15px;
+    transition: 0.25s;
+    background: #fff;
+}
+
+input:focus,
+select:focus {
+    border-color: #ff63a7;
+    box-shadow: 0 0 6px rgba(255, 99, 167, 0.35);
+}
+
+/* BUTTONS ---------------------------------------------------- */
+.btn-submit,
+.btn-delete,
+.btn-edit,
+.btn-cancel,
+.btn-back {
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s ease;
+    border: none;
+}
+
+/* MAIN PINK BUTTON */
+.btn-submit {
+    background: #ff63a7;
+}
+
+.btn-submit:hover {
+    background: #ff3e91;
+    box-shadow: 0 4px 12px rgba(255, 99, 167, 0.35);
+}
+
+/* NEUTRAL BUTTONS */
+.btn-cancel,
+.btn-back {
+    background: #999;
+}
+
+.btn-cancel:hover,
+.btn-back:hover {
+    background: #777;
+}
+
+/* EDIT BUTTON */
+.btn-edit {
+    background: #ff8dbf;
+}
+
+.btn-edit:hover {
+    background: #ff63a7;
+}
+
+/* DELETE BUTTON */
+.btn-delete {
+    background: #ff4f7d;
+}
+
+.btn-delete:hover {
+    background: #e63b63;
+}
+
+/* PET LIST --------------------------------------------------- */
+.pet-list-container {
+    width: 90%;
+    max-width: 1100px;
+    margin: 30px auto;
+}
+
+.pet-card {
+    background: white;
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: 0.25s ease;
+}
+
+.pet-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 18px rgba(255, 99, 167, 0.18);
+}
+
+.pet-card img {
+    width: 90px;
+    height: 90px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 3px solid #ffe3ef;
+}
+
+.pet-info {
+    flex: 1;
+}
+
+/* DETAIL PAGE ----------------------------------------------- */
+.detail-box {
+    max-width: 650px;
+    margin: 30px auto;
+    background: #fff;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    transition: 0.25s;
+}
+
+.detail-box:hover {
+    box-shadow: 0 6px 20px rgba(255, 99, 167, 0.2);
+}
+
+.detail-photo img {
+    width: 240px;
+    height: 240px;
+    object-fit: cover;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    border: 4px solid #ffd0e4;
+}
+
+/* DELETE PAGE ----------------------------------------------- */
+.delete-box {
+    max-width: 500px;
+    margin: 50px auto;
+    background: #fff;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    text-align: center;
+    transition: 0.25s;
+}
+
+.delete-box:hover {
+    box-shadow: 0 6px 22px rgba(255, 99, 167, 0.18);
+}

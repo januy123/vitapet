@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitaPet</title>
+
+    <!-- GLOBAL CSS -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">VitaPet</div>
+
+            <ul class="nav-links">
+
+                {% if user.is_authenticated %}
+                    <!-- IF LOGGED IN -->
+                    <li><a href="/">Home</a></li>
+                    <li><a href="{% url 'client_dashboard' %}">Dashboard</a></li>
+                    <li><a href="{% url 'logout' %}">Logout</a></li>
+
+                {% else %}
+                    <!-- IF NOT LOGGED IN -->
+                    <li><a href="/">Home</a></li>
+                    <li><a href="{% url 'login' %}">Login</a></li>
+                    <li><a href="{% url 'register' %}">Register</a></li>
+
+                {% endif %}
+
+            </ul>
+        </div>
+    </nav>
+
+    <!-- PAGE CONTENT -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

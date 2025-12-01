@@ -1,0 +1,30 @@
+{% extends 'base/client_base.html' %}
+{% load static %}
+
+{% block content %}
+
+<h2 class="welcome">Welcome, {{ request.user.first_name }}! 💗</h2>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>Book Appointment</h3>
+        <p>Schedule a vet visit for your pet.</p>
+        <a href="/appointments/book/" class="btn">Open</a>
+    </div>
+
+    <div class="card">
+        <h3>My Appointments</h3>
+        <p>View your appointment history.</p>
+        <a href="/appointments/my/" class="btn">View</a>
+    </div>
+
+    <div class="card">
+        <h3>My Pets</h3>
+        <p>Manage your registered pets.</p>
+        <a href="/pets/" class="btn">Manage</a>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base/client_base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pets.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="pet-list-container">
+
+    <h2>My Pets</h2>
+
+    <a href="{% url 'pets:add_pet' %}" class="btn-submit" style="margin-bottom: 15px; display:inline-block;">
+        + Add New Pet
+    </a>
+
+    {% if pets %}
+        {% for pet in pets %}
+            <div class="pet-card">
+
+                <img src="{% if pet.photo %}{{ pet.photo.url }}{% else %}{% static 'images/default_pet.png' %}{% endif %}" alt="{{ pet.name }}">
+
+                <div class="pet-info">
+                    <h3>{{ pet.name }}</h3>
+                    <p>{{ pet.species }} • {{ pet.breed|default:"No breed" }}</p>
+                </div>
+
+                <div>
+                    <a href="{% url 'pets:pet_detail' pet.pk %}" class="btn-edit">View</a>
+                </div>
+
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No pets added yet.</p>
+    {% endif %}
+
+</div>
+
+{% endblock %}

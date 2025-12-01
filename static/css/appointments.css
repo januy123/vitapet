@@ -1,0 +1,323 @@
+/* =========================================================
+   GLOBAL STYLE (Soft Pink Theme)
+========================================================= */
+:root {
+    --pink-accent: #d74787;
+    --pink-light: #ffe6f0;
+    --pink-hover: #ffeaf3;
+    --pink-strong: #e95b9d;
+    --pink-soft-border: #f5c8db;
+    --text-dark: #444;
+    --shadow: 0 4px 12px rgba(0,0,0,0.06);
+}
+
+/* =========================================================
+   BOOKING PAGE LAYOUT
+========================================================= */
+.booking-wrapper {
+    display: flex;
+    gap: 30px;
+    padding: 25px;
+    width: 100%;
+    justify-content: center;
+}
+
+.calendar-panel,
+.form-panel {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 25px;
+    width: 50%;
+    box-shadow: var(--shadow);
+}
+
+.calendar-panel h2,
+.form-panel h2 {
+    margin-bottom: 10px;
+    color: var(--pink-accent);
+}
+
+.subtext {
+    margin-bottom: 20px;
+    color: #666;
+}
+
+/* FORM ELEMENTS */
+.form-group {
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--pink-accent);
+}
+
+.form-group select,
+.form-group input {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    font-size: 15px;
+    background: #fafafa;
+}
+
+.form-group select:focus,
+.form-group input:focus {
+    border-color: #eaa3c4;
+    box-shadow: 0 0 4px rgba(255, 150, 200, 0.3);
+    outline: none;
+}
+
+/* CONFIRM BUTTON */
+.btn-confirm {
+    width: 100%;
+    padding: 14px;
+    background: var(--pink-strong);
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-confirm:hover {
+    background: #cc4d89;
+}
+
+/* =========================================================
+   CALENDAR
+========================================================= */
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.cal-nav {
+    padding: 6px 12px;
+    background: #f8f8f8;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 16px;
+    color: #555;
+}
+
+.cal-nav:hover {
+    background: #ffe4ef;
+    border-color: #f1c7d7;
+}
+
+#monthLabel {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--pink-accent);
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 20px;
+}
+
+.day-header {
+    font-weight: 700;
+    text-align: center;
+    padding: 8px 0;
+    color: #444;
+}
+
+.empty {
+    height: 40px;
+}
+
+.cal-day {
+    padding: 12px 0;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 8px;
+    background: #fafafa;
+    transition: 0.15s;
+    font-weight: 500;
+    border: 1px solid #e5e5e5;
+    color: #444;
+}
+
+.cal-day:hover {
+    background: var(--pink-hover);
+}
+
+.cal-day.selected {
+    background: var(--pink-strong);
+    color: white;
+    font-weight: 700;
+    border-color: var(--pink-strong);
+    box-shadow: 0 0 6px rgba(233, 91, 157, 0.45);
+}
+
+/* =========================================================
+   TIME SLOTS
+========================================================= */
+.slots-section {
+    margin-top: 20px;
+}
+
+.slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.slot-button {
+    padding: 10px;
+    background: #fafafa;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+    border: 1px solid #ddd;
+    transition: 0.15s;
+    font-size: 14px;
+    color: #555;
+}
+
+.slot-button:hover {
+    background: var(--pink-hover);
+    border-color: #e9b3ce;
+}
+
+.slot-button.disabled {
+    background: #f1f1f1;
+    color: #aaa;
+    border-color: #ddd;
+    cursor: not-allowed;
+}
+
+/* ================================
+   APPOINTMENTS TABLE - NEW DESIGN
+================================= */
+
+.appt-wrapper {
+    padding: 25px;
+}
+
+.appt-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 18px;
+    color: #d23f83;
+}
+
+/* Card container (beautiful soft shadow) */
+.appt-card {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 6px 20px rgba(210, 63, 131, 0.10);
+    border: 1px solid #f5d4e6;
+    transition: 0.25s;
+}
+
+.appt-card:hover {
+    box-shadow: 0 10px 25px rgba(210, 63, 131, 0.18);
+}
+
+/* ================================
+   TABLE STYLE (UPGRADED)
+================================= */
+.appt-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 12px; /* bigger spacing between rows */
+    font-size: 16px;        /* text larger */
+}
+
+/* Header */
+.appt-table thead th {
+    padding: 16px;
+    background: #ffe3ef;
+    color: #d23f83;         /* darker & richer */
+    font-weight: 800;
+    text-align: left;
+    border-radius: 10px;
+    border-bottom: 2px solid #e7b8cf;
+    font-size: 17px;        /* larger header text */
+}
+
+/* Floating card rows */
+.appt-table tbody tr {
+    background: #ffffff;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    border-radius: 14px;
+    transition: 0.2s ease;
+}
+
+.appt-table tbody tr:hover {
+    background: #fff3fa;
+    transform: scale(1.015);     /* slightly larger hover effect */
+    box-shadow: 0 6px 14px rgba(210, 63, 131, 0.18);
+}
+
+.appt-table td {
+    padding: 16px;
+    color: #333;                 /* darker for readability */
+    font-size: 16px;             /* bigger row text */
+    font-weight: 500;
+}
+
+/* Rounded row edges */
+.appt-table tbody tr td:first-child {
+    border-radius: 14px 0 0 14px;
+}
+.appt-table tbody tr td:last-child {
+    border-radius: 0 14px 14px 0;
+}
+
+/* Empty state */
+.no-appts {
+    padding: 40px 0 !important;
+    font-size: 18px;
+    color: #666;
+    text-align: center;
+}
+
+/* ================================
+   STATUS BADGES (cleaner)
+================================= */
+.status {
+    padding: 7px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 25px;
+    display: inline-block;
+    text-transform: capitalize;
+}
+
+/* More solid but still soft colors */
+.status.pending {
+    background: #ffeeb6;
+    color: #7a6200;
+}
+
+.status.confirmed {
+    background: #c8ffd4;
+    color: #0d6e2b;
+}
+
+.status.completed {
+    background: #d4e6ff;
+    color: #1a4e8e;
+}
+
+.status.cancelled {
+    background: #ffc9c9;
+    color: #8d2a2a;
+}

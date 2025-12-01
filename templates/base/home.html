@@ -1,0 +1,25 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+
+<div class="hero">
+
+    <div class="hero-text">
+        <h1>Welcome to <span class="pink">VitaPet</span></h1>
+        <p>Your trusted partner in pet care and wellness.</p>
+
+        <div class="hero-buttons">
+            <a href="/users/login/" class="btn-primary">Login</a>
+            <a href="/users/register/" class="btn-outline">Create Account</a>
+        </div>
+    </div>
+
+    <div class="hero-img">
+        <img src="{% static 'css/images/dogg.png' %}" alt="Pet">
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,94 @@
+/* Main container */
+.register-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+
+.register-card {
+    width: 100%;
+    max-width: 900px;
+    background: #fff;
+    padding: 35px 45px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+}
+
+/* Title */
+.register-card h2 {
+    font-size: 28px;
+    color: #333;
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    color: #777;
+    font-size: 15px;
+    margin-bottom: 25px;
+}
+
+/* Row layout */
+.row {
+    display: flex;
+    gap: 25px;
+}
+
+.col {
+    width: 50%;
+}
+
+/* Inputs */
+.input-group {
+    margin-bottom: 18px;
+}
+
+.input-group label {
+    font-weight: 600;
+    font-size: 14px;
+    color: #555;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 15px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    margin-top: 5px;
+}
+
+.input-group input:focus {
+    border-color: #ff63a7;
+}
+
+/* Button */
+.btn-register {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    background: #ff63a7;
+    color: white;
+    border: none;
+    font-size: 17px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.btn-register:hover {
+    opacity: 0.9;
+}
+
+/* Login link */
+.login-link {
+    margin-top: 18px;
+    text-align: center;
+    color: #444;
+}
+
+.login-link a {
+    color: #ff63a7;
+    font-weight: bold;
+}

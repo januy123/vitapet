@@ -1,0 +1,36 @@
+{% extends "base/client_base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Add New Pet</h2>
+
+    <form method="POST" enctype="multipart/form-data" action="{% url 'pets:add_pet' %}">
+        {% csrf_token %}
+
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-group">
+                    <label>{{ field.label }}</label>
+                    {{ field }}
+
+                    {% if field.errors %}
+                        <p class="error">{{ field.errors.0 }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- BUTTON SPACING FIX -->
+        <div class="form-actions" style="margin-top: 25px; display: flex; gap: 15px;">
+            <button type="submit" class="btn-submit">Save Pet</button>
+            <a href="{% url 'pets:pet_list' %}" class="btn-cancel">Cancel</a>
+        </div>
+
+    </form>
+</div>
+{% endblock %}

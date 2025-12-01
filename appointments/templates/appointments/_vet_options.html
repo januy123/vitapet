@@ -1,0 +1,4 @@
+<select id="vetSelect" name="vet_id">
+  <option value="">-- choose vet --</option>
+  {% for v in vets %}<option value="{{ v.id }}">{{ v }}</option>{% endfor %}
+</select>

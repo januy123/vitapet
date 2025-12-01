@@ -1,0 +1,23 @@
+{% extends "base/client_base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="delete-box">
+
+    <h2>Delete Pet</h2>
+
+    <p>Are you sure you want to delete <strong>{{ pet.name }}</strong>?  
+    This action cannot be undone.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn-delete">Yes, Delete</button>
+        <a href="{% url 'pets:pet_list' %}" class="btn-cancel">Cancel</a>
+    </form>
+
+</div>
+{% endblock %}

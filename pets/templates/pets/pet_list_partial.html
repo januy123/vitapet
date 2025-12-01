@@ -1,0 +1,31 @@
+{% load static %}
+
+{% for pet in pets %}
+<tr>
+    <td>
+        {% if pet.photo %}
+            <img src="{{ pet.photo.url }}" class="thumb">
+        {% else %}
+            <img src="{% static 'images/default_pet.png' %}" class="thumb">
+        {% endif %}
+    </td>
+
+    <td>{{ pet.name }}</td>
+    <td>{{ pet.species }}</td>
+    <td>{{ pet.breed }}</td>
+    <td>{{ pet.gender }}</td>
+    <td>{{ pet.birthdate|default:"—" }}</td>
+
+    <td class="actions-col">
+        {% if pet.pk %}
+            <a href="{% url 'pets:pet_detail' pet.pk %}">View</a>
+            <a href="{% url 'pets:edit_pet' pet.pk %}">Edit</a>
+            <a href="{% url 'pets:delete_pet' pet.pk %}">Delete</a>
+        {% endif %}
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="7" class="no-pets">No pets yet.</td>
+</tr>
+{% endfor %}

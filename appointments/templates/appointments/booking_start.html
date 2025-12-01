@@ -1,0 +1,254 @@
+{% extends 'base/client_base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<div class="booking-wrapper">
+
+    <!-- LEFT: CALENDAR -->
+    <div class="calendar-panel">
+        <h2>Select a Date</h2>
+
+        <div class="calendar-header">
+            <button id="prevMonth" class="cal-nav">&lt;</button>
+            <h3 id="monthLabel"></h3>
+            <button id="nextMonth" class="cal-nav">&gt;</button>
+        </div>
+
+        <div id="calendar" class="calendar-grid"></div>
+
+        <div class="slots-section">
+            <h3>Available Time Slots</h3>
+            <div id="slotsContainer" class="slots-grid"></div>
+        </div>
+    </div>
+
+    <!-- RIGHT: FORM -->
+    <div class="form-panel">
+        <h2>Book an Appointment</h2>
+        <p class="subtext">Fill out the details below to proceed.</p>
+
+        <form id="bookingForm">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label>Pet</label>
+                <select id="petSelect" name="pet_id">
+                    {% for pet in pets %}
+                    <option value="{{ pet.pet_id }}">{{ pet.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Service</label>
+                <select id="serviceSelect" name="service_id">
+                    <option value="">-- select service --</option>
+                    {% for s in services %}
+                    <option 
+                        value="{{ s.id }}" 
+                        data-duration="{{ s.duration_minutes }}">
+                        {{ s.name }} ({{ s.duration_minutes }} mins)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Veterinarian</label>
+                <div id="vetContainer">
+                    <select id="vetSelect" name="vet_id">
+                        <option value="">-- select vet --</option>
+                        {% for v in vets %}
+                        <option value="{{ v.id }}">{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <input type="hidden" id="appointmentDate" name="date">
+
+            <button id="confirmBtn" type="button" class="btn-confirm">
+                Confirm Booking
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+// ================ LOAD VETS WHEN SERVICE CHANGES ================
+document.getElementById('serviceSelect').addEventListener('change', function() {
+    const serviceId = this.value;
+    if (!serviceId) return;
+
+    fetch("{% url 'appointments:fetch_vets_for_service' %}?service_id=" + serviceId, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('vetContainer').innerHTML = data.html;
+
+        document.querySelector('#vetContainer select').addEventListener('change', fetchSlots);
+
+        fetchSlots();
+    });
+});
+
+// ===================== REAL CALENDAR =====================
+let current = new Date();
+
+function renderCalendar() {
+    const year = current.getFullYear();
+    const month = current.getMonth();
+
+    document.getElementById("monthLabel").textContent =
+        current.toLocaleString("default", { month: "long" }) + " " + year;
+
+    const cal = document.getElementById("calendar");
+    cal.innerHTML = "";
+
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    days.forEach(d => cal.innerHTML += `<div class="day-header">${d}</div>`);
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+        cal.innerHTML += `<div class="empty"></div>`;
+    }
+
+    for (let d = 1; d <= totalDays; d++) {
+        const dateStr =
+            `${year}-${(month + 1).toString().padStart(2,"0")}-${d.toString().padStart(2,"0")}`;
+
+        cal.innerHTML += `
+            <div class="cal-day" data-date="${dateStr}">${d}</div>
+        `;
+    }
+}
+
+renderCalendar();
+
+// ============== CLICK DATE ==============
+document.getElementById("calendar").addEventListener("click", function(e){
+    if (!e.target.classList.contains("cal-day")) return;
+
+    const date = e.target.dataset.date;
+    document.getElementById("appointmentDate").value = date;
+
+    document.querySelectorAll(".cal-day").forEach(x => x.classList.remove("selected"));
+    e.target.classList.add("selected");
+
+    fetchSlots();
+});
+
+// ============== MONTH NAVIGATION ==============
+document.getElementById("prevMonth").onclick = () => {
+    current.setMonth(current.getMonth() - 1);
+    renderCalendar();
+};
+document.getElementById("nextMonth").onclick = () => {
+    current.setMonth(current.getMonth() + 1);
+    renderCalendar();
+};
+
+// ============== LOAD SLOTS ==============
+let selectedStart = null;
+
+function fetchSlots() {
+    const vet = document.querySelector('#vetContainer select')?.value;
+    const date = document.getElementById('appointmentDate').value;
+    const service = document.getElementById('serviceSelect').value;
+
+    if (!vet || !date || !service) return;
+
+    fetch("{% url 'appointments:fetch_slots' %}?vet_id=" + vet + "&date=" + date + "&service_id=" + service, {
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        const container = document.getElementById('slotsContainer');
+        container.innerHTML = data.html;
+
+        // 🔥 Re-attach fresh click handlers for new buttons
+        container.querySelectorAll(".slot-button").forEach(btn => {
+            btn.addEventListener("click", function () {
+
+                // Remove old highlight inside THIS container only
+                container.querySelectorAll(".slot-button").forEach(b =>
+                    b.classList.remove("selected-slot")
+                );
+
+                // Highlight this one
+                btn.classList.add("selected-slot");
+                selectedStart = btn.dataset.start;
+
+                console.log("Selected slot:", selectedStart);
+            });
+        });
+
+        // Restore previously selected slot (if still available)
+        if (selectedStart) {
+            const oldBtn = container.querySelector(`.slot-button[data-start="${selectedStart}"]`);
+            if (oldBtn) oldBtn.classList.add("selected-slot");
+        }
+    });
+}
+
+// ======================================================
+// ============== CONFIRM BOOKING BUTTON ================
+// ======================================================
+document.getElementById("confirmBtn").addEventListener("click", function() {
+
+    if (!selectedStart) {
+        alert("Please select a time slot first.");
+        return;
+    }
+
+    const vet = document.querySelector('#vetContainer select')?.value;
+    const pet = document.getElementById('petSelect')?.value;
+    const service = document.getElementById('serviceSelect')?.value;
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    fetch("{% url 'appointments:book_slot' %}", {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': csrf,
+        },
+        body: new URLSearchParams({
+            pet_id: pet,
+            vet_id: vet,
+            service_id: service,
+            start: selectedStart
+        })
+    })
+    .then(async r => {
+        let txt = await r.text();
+        console.log("RAW RESPONSE:", txt);
+
+        try {
+    let data = JSON.parse(txt);
+
+    if (data.success) {
+        alert("Appointment booked successfully!");
+
+        setTimeout(() => {
+            window.location.href = "{% url 'client_dashboard' %}";
+        }, 500);
+
+    } else {
+        alert(data.error || "Error occurred.");
+    }
+
+} catch (e) {
+    alert("Server returned invalid JSON: " + txt);
+}
+
+    });
+});
+</script>   
+
+
+{% endblock %}
