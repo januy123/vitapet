@@ -5,6 +5,7 @@ from django.http import JsonResponse, HttpResponseBadRequest
 from django.template.loader import render_to_string
 from django.db import transaction
 from django.utils import timezone
+from django.contrib import messages
 from .models import Service, Veterinarian, Appointment
 from pets.models import Pet
 from users.models import Client
@@ -16,11 +17,24 @@ def booking_start(request):
     """ Page: pick pet, service, (optionally vet) """
     client = getattr(request.user, "client", None)
     if not client:
+        messages.error(request, "Client profile not found.")
         return redirect("home")
+    
     pets = Pet.objects.filter(owner=client)
+    if not pets.exists():
+        messages.warning(request, "Please add a pet first before booking an appointment.")
+        return redirect("pets:pet_list")  # Assuming you have a pet list URL
+    
     services = Service.objects.filter(active=True)
+    if not services.exists():
+        messages.warning(request, "No services available at the moment.")
+    
     vets = Veterinarian.objects.all()
-    return render(request, "appointments/booking_start.html", {"pets": pets, "services": services, "vets": vets})
+    return render(request, "appointments/booking_start.html", {
+        "pets": pets, 
+        "services": services, 
+        "vets": vets
+    })
 
 
 @login_required
@@ -44,27 +58,39 @@ def fetch_slots(request):
     vet_id = request.GET.get("vet_id")
     date_str = request.GET.get("date")
     service_id = request.GET.get("service_id")
+    
     if not (vet_id and date_str and service_id):
-        return JsonResponse({"error": "missing params"}, status=400)
+        return JsonResponse({"error": "Missing required parameters."}, status=400)
 
-    vet = get_object_or_404(Veterinarian, id=vet_id)
-    service = get_object_or_404(Service, id=service_id)
     try:
+        vet = get_object_or_404(Veterinarian, id=vet_id)
+        service = get_object_or_404(Service, id=service_id)
         target_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+        
+        # Validate date is not in the past
+        today = timezone.now().date()
+        if target_date < today:
+            return JsonResponse({"error": "Cannot select past dates."}, status=400)
+            
     except ValueError:
-        return JsonResponse({"error": "invalid date"}, status=400)
+        return JsonResponse({"error": "Invalid date format."}, status=400)
+    except Exception as e:
+        return JsonResponse({"error": "An error occurred. Please try again."}, status=500)
 
-    slots = get_vet_daily_slots(vet, target_date, service.duration_minutes)
-    # prepare simple serializable data
-    slots_serial = [{"start": s.isoformat(), "end": e.isoformat(), "label": s.strftime("%I:%M %p")} for s,e in slots]
-    html = render_to_string("appointments/_slots.html", {"slots": slots_serial})
-    return JsonResponse({"html": html, "slots": slots_serial})
+    try:
+        slots = get_vet_daily_slots(vet, target_date, service.duration_minutes)
+        # prepare simple serializable data
+        slots_serial = [{"start": s.isoformat(), "end": e.isoformat(), "label": s.strftime("%I:%M %p")} for s,e in slots]
+        html = render_to_string("appointments/_slots.html", {"slots": slots_serial})
+        return JsonResponse({"html": html, "slots": slots_serial})
+    except Exception as e:
+        return JsonResponse({"error": "Error calculating available slots."}, status=500)
 
 
 @login_required
-def book_slot(request):
+def book_slot(request): 
     """
-    POST booking. Expects: pet_id, vet_id, service_id, start (ISO)
+    POST booking. Expects: pet_id, vet_id, service_id, start (ISO), notes (optional)
     We'll use DB transaction + re-check overlap to avoid race.
     """
     if request.method != "POST":
@@ -74,60 +100,89 @@ def book_slot(request):
     vet_id = request.POST.get("vet_id")
     service_id = request.POST.get("service_id")
     start_iso = request.POST.get("start")
+    notes = request.POST.get("notes", "").strip()
 
     if not all([pet_id, vet_id, service_id, start_iso]):
-        return JsonResponse({"success": False, "error": "missing parameters"}, status=400)
+        return JsonResponse({"success": False, "error": "Please fill in all required fields."}, status=400)
 
-    # 🔥 FIX HERE — use pet_id instead of id
-    pet = get_object_or_404(Pet, pet_id=pet_id)
-
-    # Vet at Service okay dahil default primary key = id
-    vet = get_object_or_404(Veterinarian, id=vet_id)
-    service = get_object_or_404(Service, id=service_id)
-
-    start_dt = datetime.fromisoformat(start_iso)
-    if start_dt.tzinfo is None:
-        # assume current timezone
-        start_dt = timezone.make_aware(start_dt)
-
-    end_dt = start_dt + timezone.timedelta(minutes=service.duration_minutes)
+    try:
+        pet = get_object_or_404(Pet, pet_id=pet_id)
+        vet = get_object_or_404(Veterinarian, id=vet_id)
+        service = get_object_or_404(Service, id=service_id)
+    except Exception as e:
+        return JsonResponse({"success": False, "error": "Invalid selection. Please try again."}, status=400)
 
     # Validate pet owner
     if pet.owner.user != request.user:
-        return JsonResponse({"success": False, "error": "unauthorized pet"}, status=403)
+        return JsonResponse({"success": False, "error": "You can only book appointments for your own pets."}, status=403)
+
+    # Parse datetime
+    try:
+        start_dt = datetime.fromisoformat(start_iso.replace('Z', '+00:00'))
+        if start_dt.tzinfo is None:
+            start_dt = timezone.make_aware(start_dt)
+    except (ValueError, AttributeError):
+        return JsonResponse({"success": False, "error": "Invalid date/time format."}, status=400)
+
+    # Validate date is not in the past
+    if start_dt < timezone.now():
+        return JsonResponse({"success": False, "error": "Cannot book appointments in the past."}, status=400)
+
+    end_dt = start_dt + timezone.timedelta(minutes=service.duration_minutes)
 
     # Transaction for locking
-    with transaction.atomic():
-        overlapping = Appointment.objects.select_for_update().filter(
-            vet=vet,
-            status__in=["pending", "confirmed"],
-            start__lt=end_dt,
-            end__gt=start_dt
-        )
-        if overlapping.exists():
-            return JsonResponse({"success": False, "error": "slot already taken"}, status=409)
+    try:
+        with transaction.atomic():
+            overlapping = Appointment.objects.select_for_update().filter(
+                vet=vet,
+                status__in=["pending", "confirmed"],
+                start__lt=end_dt,
+                end__gt=start_dt
+            )
+            if overlapping.exists():
+                return JsonResponse({
+                    "success": False, 
+                    "error": "This time slot is no longer available. Please select another time."
+                }, status=409)
 
-        ap = Appointment.objects.create(
-            pet=pet,
-            client=pet.owner,
-            vet=vet,
-            service=service,
-            start=start_dt,
-            end=end_dt,
-            status="confirmed"
-        )
+            ap = Appointment.objects.create(
+                pet=pet,
+                client=pet.owner,
+                vet=vet,
+                service=service,
+                start=start_dt,
+                end=end_dt,
+                status="pending",  # Changed to pending - staff/vet can confirm later
+                notes=notes
+            )
+    except Exception as e:
+        return JsonResponse({"success": False, "error": "An error occurred while booking. Please try again."}, status=500)
 
     html = render_to_string("appointments/_appointment_row.html", {"appt": ap})
-    return JsonResponse({"success": True, "html": html, "appointment_id": ap.id})
+    return JsonResponse({
+        "success": True, 
+        "html": html, 
+        "appointment_id": ap.id,
+        "message": f"Appointment booked successfully for {pet.name} on {start_dt.strftime('%B %d, %Y at %I:%M %p')}"
+    })
 
 
 def appointment_home(request):
-    return render(request, "appointments/home.html")
+    """Redirect to booking start or client dashboard"""
+    if request.user.is_authenticated:
+        client = getattr(request.user, "client", None)
+        if client:
+            return redirect("appointments:booking_start")
+    return redirect("home")
 
 
 @login_required
 def my_appointments(request):
-    client = request.user.client  # client model
+    client = getattr(request.user, "client", None)
+    if not client:
+        messages.error(request, "Client profile not found.")
+        return redirect("home")
+    
     appointments = Appointment.objects.filter(client=client).order_by('-start')
 
     return render(request, "appointments/my_appointments.html", {

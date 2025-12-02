@@ -1,0 +1,198 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<section class="hero" style="flex-direction: column; align-items: stretch; max-width: 900px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>Conduct Appointment</h2>
+        <a href="{% url 'appointments:vet_appointments' %}" class="btn">Back to Appointments</a>
+    </div>
+
+    {% if messages %}
+        <div class="messages-container" style="margin-bottom: 1rem;">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Appointment Details -->
+    <div class="appt-card">
+        <h3>Appointment Information</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+            <div>
+                <p style="margin: 0.5rem 0;"><strong>Pet:</strong> {{ appointment.pet.name }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Species:</strong> {{ appointment.pet.species }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Breed:</strong> {{ appointment.pet.breed|default:"—" }}</p>
+            </div>
+            <div>
+                <p style="margin: 0.5rem 0;"><strong>Owner:</strong> {{ appointment.client.user.get_full_name|default:appointment.client.user.username }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Contact:</strong> {{ appointment.client.contact_no }}</p>
+            </div>
+            <div>
+                <p style="margin: 0.5rem 0;"><strong>Service:</strong> {{ appointment.service.name }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Date & Time:</strong> {{ appointment.start|date:"M d, Y H:i" }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Status:</strong> {{ appointment.get_status_display }}</p>
+            </div>
+        </div>
+        {% if appointment.notes %}
+        <div style="background: #f8f9fa; padding: 1rem; border-radius: 6px; margin-top: 1rem;">
+            <strong>Appointment Notes:</strong>
+            <p style="margin: 0.5rem 0 0 0;">{{ appointment.notes }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Medical Record Form -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>{% if medical_record %}Update{% else %}Create{% endif %} Medical Record</h3>
+        <form method="post">
+            {% csrf_token %}
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label for="{{ form.diagnosis.id_for_label }}" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">
+                    Diagnosis <span style="color: red;">*</span>
+                </label>
+                {{ form.diagnosis }}
+                {% if form.diagnosis.errors %}
+                    <div style="color: #dc3545; font-size: 0.85rem; margin-top: 0.25rem;">{{ form.diagnosis.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label for="{{ form.treatment.id_for_label }}" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">
+                    Treatment <span style="color: red;">*</span>
+                </label>
+                {{ form.treatment }}
+                {% if form.treatment.errors %}
+                    <div style="color: #dc3545; font-size: 0.85rem; margin-top: 0.25rem;">{{ form.treatment.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label for="{{ form.prescription.id_for_label }}" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">
+                    Prescription
+                </label>
+                {{ form.prescription }}
+                {% if form.prescription.errors %}
+                    <div style="color: #dc3545; font-size: 0.85rem; margin-top: 0.25rem;">{{ form.prescription.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label for="{{ form.notes.id_for_label }}" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">
+                    Additional Notes
+                </label>
+                {{ form.notes }}
+                {% if form.notes.errors %}
+                    <div style="color: #dc3545; font-size: 0.85rem; margin-top: 0.25rem;">{{ form.notes.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
+                {{ form.follow_up_required }}
+                <label for="{{ form.follow_up_required.id_for_label }}" style="font-weight: bold; margin: 0;">
+                    Follow-up Required
+                </label>
+            </div>
+
+            <div id="followUpDate" style="margin-bottom: 1.5rem; {% if not form.follow_up_required.value %}display: none;{% endif %}">
+                <label for="{{ form.follow_up_date.id_for_label }}" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">
+                    Follow-up Date
+                </label>
+                {{ form.follow_up_date }}
+                {% if form.follow_up_date.errors %}
+                    <div style="color: #dc3545; font-size: 0.85rem; margin-top: 0.25rem;">{{ form.follow_up_date.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #dee2e6;">
+                <button type="submit" class="btn" style="padding: 0.75rem 2rem;">{% if medical_record %}Update{% else %}Create{% endif %} Medical Record</button>
+                <a href="{% url 'appointments:vet_appointments' %}" class="btn" style="margin-left: 1rem; padding: 0.75rem 2rem; background: #6c757d; text-decoration: none; display: inline-block;">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing Medical Record -->
+    {% if medical_record %}
+    <div class="appt-card" style="margin-top: 2rem; background: #f8f9fa;">
+        <h3>Existing Medical Record</h3>
+        <div style="margin-bottom: 1rem;">
+            <strong>Created:</strong> {{ medical_record.created_at|date:"F d, Y H:i" }}
+            {% if medical_record.updated_at != medical_record.created_at %}
+                <br><strong>Last Updated:</strong> {{ medical_record.updated_at|date:"F d, Y H:i" }}
+            {% endif %}
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>Diagnosis:</strong>
+            <p style="margin: 0.5rem 0; padding: 1rem; background: white; border-radius: 6px;">{{ medical_record.diagnosis }}</p>
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>Treatment:</strong>
+            <p style="margin: 0.5rem 0; padding: 1rem; background: white; border-radius: 6px;">{{ medical_record.treatment }}</p>
+        </div>
+        {% if medical_record.prescription %}
+        <div style="margin-bottom: 1rem;">
+            <strong>Prescription:</strong>
+            <p style="margin: 0.5rem 0; padding: 1rem; background: white; border-radius: 6px;">{{ medical_record.prescription }}</p>
+        </div>
+        {% endif %}
+        {% if medical_record.notes %}
+        <div style="margin-bottom: 1rem;">
+            <strong>Notes:</strong>
+            <p style="margin: 0.5rem 0; padding: 1rem; background: white; border-radius: 6px;">{{ medical_record.notes }}</p>
+        </div>
+        {% endif %}
+        {% if medical_record.follow_up_required %}
+        <div>
+            <strong>Follow-up:</strong> Required
+            {% if medical_record.follow_up_date %}
+                - Scheduled for {{ medical_record.follow_up_date|date:"F d, Y" }}
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+<script>
+// Show/hide follow-up date based on checkbox
+document.getElementById('{{ form.follow_up_required.id_for_label }}').addEventListener('change', function() {
+    const followUpDate = document.getElementById('followUpDate');
+    if (this.checked) {
+        followUpDate.style.display = 'block';
+    } else {
+        followUpDate.style.display = 'none';
+    }
+});
+</script>
+
+<style>
+form textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-family: inherit;
+}
+
+form textarea:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+form input[type="date"] {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1rem;
+}
+</style>
+
+{% endblock %}
+

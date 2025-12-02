@@ -4,6 +4,14 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/appointments.css' %}">
 
+{% if messages %}
+    <div class="messages-container" style="margin: 1rem 0; padding: 1rem; background: #fff3cd; border-radius: 8px;">
+        {% for message in messages %}
+            <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
+
 <div class="booking-wrapper">
 
     <!-- LEFT: CALENDAR -->
@@ -20,6 +28,9 @@
 
         <div class="slots-section">
             <h3>Available Time Slots</h3>
+            <div id="loadingSlots" style="display: none; padding: 1rem; text-align: center; color: #666;">
+                Loading available slots...
+            </div>
             <div id="slotsContainer" class="slots-grid"></div>
         </div>
     </div>
@@ -33,70 +44,188 @@
             {% csrf_token %}
 
             <div class="form-group">
-                <label>Pet</label>
-                <select id="petSelect" name="pet_id">
+                <label>Pet <span style="color: red;">*</span></label>
+                <select id="petSelect" name="pet_id" required>
+                    <option value="">-- select pet --</option>
                     {% for pet in pets %}
-                    <option value="{{ pet.pet_id }}">{{ pet.name }}</option>
+                    <option value="{{ pet.pet_id }}">{{ pet.name }} ({{ pet.species }})</option>
                     {% endfor %}
                 </select>
             </div>
 
             <div class="form-group">
-                <label>Service</label>
-                <select id="serviceSelect" name="service_id">
+                <label>Service <span style="color: red;">*</span></label>
+                <select id="serviceSelect" name="service_id" required>
                     <option value="">-- select service --</option>
                     {% for s in services %}
                     <option 
                         value="{{ s.id }}" 
-                        data-duration="{{ s.duration_minutes }}">
-                        {{ s.name }} ({{ s.duration_minutes }} mins)
+                        data-duration="{{ s.duration_minutes }}"
+                        data-price="{{ s.price|default:0 }}">
+                        {{ s.name }} ({{ s.duration_minutes }} mins{% if s.price %} - ₱{{ s.price }}{% endif %})
                     </option>
                     {% endfor %}
                 </select>
             </div>
 
             <div class="form-group">
-                <label>Veterinarian</label>
+                <label>Veterinarian <span style="color: red;">*</span></label>
                 <div id="vetContainer">
-                    <select id="vetSelect" name="vet_id">
-                        <option value="">-- select vet --</option>
-                        {% for v in vets %}
-                        <option value="{{ v.id }}">{{ v }}</option>
-                        {% endfor %}
+                    <select id="vetSelect" name="vet_id" required>
+                        <option value="">-- select service first --</option>
                     </select>
                 </div>
             </div>
 
+            <div class="form-group">
+                <label>Notes (Optional)</label>
+                <textarea id="notesField" name="notes" rows="3" placeholder="Any special instructions or concerns..."></textarea>
+            </div>
+
+            <div id="appointmentSummary" style="display: none; margin: 1rem 0; padding: 1rem; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #ff6b9e;">
+                <h4 style="margin-top: 0;">Appointment Summary</h4>
+                <p id="summaryText"></p>
+            </div>
+
             <input type="hidden" id="appointmentDate" name="date">
 
-            <button id="confirmBtn" type="button" class="btn-confirm">
-                Confirm Booking
+            <div id="errorMessage" style="display: none; padding: 0.75rem; margin: 1rem 0; background: #fee; color: #c33; border-radius: 6px; border: 1px solid #fcc;"></div>
+
+            <button id="confirmBtn" type="button" class="btn-confirm" disabled>
+                <span id="btnText">Confirm Booking</span>
+                <span id="btnLoading" style="display: none;">Booking...</span>
             </button>
         </form>
     </div>
 </div>
 
+<style>
+.cal-day.past {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: #f5f5f5;
+}
+.cal-day.past:hover {
+    background: #f5f5f5;
+}
+.cal-day.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+.btn-confirm:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+</style>
+
 <script>
+// ================ GLOBAL STATE ================
+let selectedStart = null;
+let selectedService = null;
+
+// ================ VALIDATION ================
+function validateForm() {
+    const pet = document.getElementById('petSelect').value;
+    const service = document.getElementById('serviceSelect').value;
+    const vet = document.querySelector('#vetContainer select')?.value;
+    const date = document.getElementById('appointmentDate').value;
+    
+    const isValid = pet && service && vet && date && selectedStart;
+    document.getElementById('confirmBtn').disabled = !isValid;
+    updateSummary();
+    return isValid;
+}
+
+function updateSummary() {
+    const summaryDiv = document.getElementById('appointmentSummary');
+    const summaryText = document.getElementById('summaryText');
+    
+    const petSelect = document.getElementById('petSelect');
+    const serviceSelect = document.getElementById('serviceSelect');
+    const vetSelect = document.querySelector('#vetContainer select');
+    const date = document.getElementById('appointmentDate').value;
+    
+    if (petSelect.value && serviceSelect.value && vetSelect?.value && date && selectedStart) {
+        const petName = petSelect.options[petSelect.selectedIndex].text;
+        const serviceName = serviceSelect.options[serviceSelect.selectedIndex].text;
+        const vetName = vetSelect.options[vetSelect.selectedIndex].text;
+        const servicePrice = serviceSelect.options[serviceSelect.selectedIndex].dataset.price;
+        
+        const dateObj = new Date(selectedStart);
+        const dateStr = dateObj.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        
+        let summary = `<strong>Pet:</strong> ${petName}<br>`;
+        summary += `<strong>Service:</strong> ${serviceName}<br>`;
+        summary += `<strong>Veterinarian:</strong> ${vetName}<br>`;
+        summary += `<strong>Date & Time:</strong> ${dateStr} at ${timeStr}`;
+        if (servicePrice && parseFloat(servicePrice) > 0) {
+            summary += `<br><strong>Estimated Cost:</strong> ₱${parseFloat(servicePrice).toFixed(2)}`;
+        }
+        
+        summaryText.innerHTML = summary;
+        summaryDiv.style.display = 'block';
+    } else {
+        summaryDiv.style.display = 'none';
+    }
+}
+
 // ================ LOAD VETS WHEN SERVICE CHANGES ================
 document.getElementById('serviceSelect').addEventListener('change', function() {
     const serviceId = this.value;
-    if (!serviceId) return;
+    selectedService = serviceId;
+    selectedStart = null; // Reset slot selection
+    document.getElementById('slotsContainer').innerHTML = '';
+    document.getElementById('appointmentDate').value = '';
+    document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected'));
+    
+    if (!serviceId) {
+        document.getElementById('vetContainer').innerHTML = `
+            <select id="vetSelect" name="vet_id" required>
+                <option value="">-- select service first --</option>
+            </select>
+        `;
+        validateForm();
+        return;
+    }
+
+    document.getElementById('vetContainer').innerHTML = '<p style="color: #666;">Loading veterinarians...</p>';
 
     fetch("{% url 'appointments:fetch_vets_for_service' %}?service_id=" + serviceId, {
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
     })
     .then(r => r.json())
     .then(data => {
-        document.getElementById('vetContainer').innerHTML = data.html;
-
-        document.querySelector('#vetContainer select').addEventListener('change', fetchSlots);
-
-        fetchSlots();
+        if (data.error) {
+            document.getElementById('vetContainer').innerHTML = `<p style="color: red;">${data.error}</p>`;
+        } else {
+            document.getElementById('vetContainer').innerHTML = data.html;
+            const vetSelect = document.querySelector('#vetContainer select');
+            if (vetSelect) {
+                vetSelect.addEventListener('change', function() {
+                    fetchSlots();
+                    validateForm();
+                });
+            }
+        }
+        validateForm();
+    })
+    .catch(err => {
+        document.getElementById('vetContainer').innerHTML = '<p style="color: red;">Error loading veterinarians.</p>';
+        validateForm();
     });
 });
 
-// ===================== REAL CALENDAR =====================
+// ================ CALENDAR ================
 let current = new Date();
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+function isPastDate(dateStr) {
+    const date = new Date(dateStr + 'T00:00:00');
+    date.setHours(0, 0, 0, 0);
+    return date < today;
+}
 
 function renderCalendar() {
     const year = current.getFullYear();
@@ -119,12 +248,11 @@ function renderCalendar() {
     }
 
     for (let d = 1; d <= totalDays; d++) {
-        const dateStr =
-            `${year}-${(month + 1).toString().padStart(2,"0")}-${d.toString().padStart(2,"0")}`;
-
-        cal.innerHTML += `
-            <div class="cal-day" data-date="${dateStr}">${d}</div>
-        `;
+        const dateStr = `${year}-${(month + 1).toString().padStart(2,"0")}-${d.toString().padStart(2,"0")}`;
+        const isPast = isPastDate(dateStr);
+        const classes = `cal-day ${isPast ? 'past disabled' : ''}`;
+        
+        cal.innerHTML += `<div class="${classes}" data-date="${dateStr}">${d}</div>`;
     }
 }
 
@@ -132,59 +260,71 @@ renderCalendar();
 
 // ============== CLICK DATE ==============
 document.getElementById("calendar").addEventListener("click", function(e){
-    if (!e.target.classList.contains("cal-day")) return;
+    if (!e.target.classList.contains("cal-day") || e.target.classList.contains("disabled")) return;
 
     const date = e.target.dataset.date;
+    if (isPastDate(date)) return;
+
     document.getElementById("appointmentDate").value = date;
+    selectedStart = null; // Reset slot selection
 
     document.querySelectorAll(".cal-day").forEach(x => x.classList.remove("selected"));
     e.target.classList.add("selected");
 
     fetchSlots();
+    validateForm();
 });
 
 // ============== MONTH NAVIGATION ==============
 document.getElementById("prevMonth").onclick = () => {
     current.setMonth(current.getMonth() - 1);
     renderCalendar();
+    validateForm();
 };
 document.getElementById("nextMonth").onclick = () => {
     current.setMonth(current.getMonth() + 1);
     renderCalendar();
+    validateForm();
 };
 
 // ============== LOAD SLOTS ==============
-let selectedStart = null;
-
 function fetchSlots() {
     const vet = document.querySelector('#vetContainer select')?.value;
     const date = document.getElementById('appointmentDate').value;
     const service = document.getElementById('serviceSelect').value;
 
-    if (!vet || !date || !service) return;
+    if (!vet || !date || !service) {
+        document.getElementById('slotsContainer').innerHTML = '';
+        return;
+    }
+
+    document.getElementById('loadingSlots').style.display = 'block';
+    document.getElementById('slotsContainer').innerHTML = '';
 
     fetch("{% url 'appointments:fetch_slots' %}?vet_id=" + vet + "&date=" + date + "&service_id=" + service, {
         headers: {'X-Requested-With': 'XMLHttpRequest'}
     })
     .then(r => r.json())
     .then(data => {
+        document.getElementById('loadingSlots').style.display = 'none';
+        
+        if (data.error) {
+            document.getElementById('slotsContainer').innerHTML = `<p style="color: red; padding: 1rem;">${data.error}</p>`;
+            return;
+        }
+
         const container = document.getElementById('slotsContainer');
         container.innerHTML = data.html;
 
-        // 🔥 Re-attach fresh click handlers for new buttons
+        // Re-attach click handlers for new buttons
         container.querySelectorAll(".slot-button").forEach(btn => {
             btn.addEventListener("click", function () {
-
-                // Remove old highlight inside THIS container only
                 container.querySelectorAll(".slot-button").forEach(b =>
                     b.classList.remove("selected-slot")
                 );
-
-                // Highlight this one
                 btn.classList.add("selected-slot");
                 selectedStart = btn.dataset.start;
-
-                console.log("Selected slot:", selectedStart);
+                validateForm();
             });
         });
 
@@ -193,62 +333,105 @@ function fetchSlots() {
             const oldBtn = container.querySelector(`.slot-button[data-start="${selectedStart}"]`);
             if (oldBtn) oldBtn.classList.add("selected-slot");
         }
+    })
+    .catch(err => {
+        document.getElementById('loadingSlots').style.display = 'none';
+        document.getElementById('slotsContainer').innerHTML = '<p style="color: red; padding: 1rem;">Error loading slots. Please try again.</p>';
     });
 }
 
-// ======================================================
-// ============== CONFIRM BOOKING BUTTON ================
-// ======================================================
-document.getElementById("confirmBtn").addEventListener("click", function() {
+// ============== FORM VALIDATION ON CHANGE ==============
+document.getElementById('petSelect').addEventListener('change', validateForm);
+document.getElementById('serviceSelect').addEventListener('change', validateForm);
 
-    if (!selectedStart) {
-        alert("Please select a time slot first.");
+// ============== CONFIRM BOOKING ==============
+document.getElementById("confirmBtn").addEventListener("click", function() {
+    if (!validateForm()) {
+        showError("Please fill in all required fields and select a time slot.");
         return;
     }
 
     const vet = document.querySelector('#vetContainer select')?.value;
     const pet = document.getElementById('petSelect')?.value;
     const service = document.getElementById('serviceSelect')?.value;
+    const notes = document.getElementById('notesField').value;
     const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    if (!selectedStart) {
+        showError("Please select a time slot first.");
+        return;
+    }
+
+    // Disable button and show loading
+    this.disabled = true;
+    document.getElementById('btnText').style.display = 'none';
+    document.getElementById('btnLoading').style.display = 'inline';
+    hideError();
 
     fetch("{% url 'appointments:book_slot' %}", {
         method: 'POST',
         headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'X-CSRFToken': csrf,
+            'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: new URLSearchParams({
             pet_id: pet,
             vet_id: vet,
             service_id: service,
-            start: selectedStart
+            start: selectedStart,
+            notes: notes
         })
     })
     .then(async r => {
-        let txt = await r.text();
-        console.log("RAW RESPONSE:", txt);
-
+        const txt = await r.text();
+        let data;
+        
         try {
-    let data = JSON.parse(txt);
+            data = JSON.parse(txt);
+        } catch (e) {
+            showError("Server error. Please try again.");
+            resetButton();
+            return;
+        }
 
-    if (data.success) {
-        alert("Appointment booked successfully!");
-
-        setTimeout(() => {
-            window.location.href = "{% url 'client_dashboard' %}";
-        }, 500);
-
-    } else {
-        alert(data.error || "Error occurred.");
-    }
-
-} catch (e) {
-    alert("Server returned invalid JSON: " + txt);
-}
-
+        if (data.success) {
+            // Show success message
+            alert(data.message || "Appointment booked successfully!");
+            // Redirect to appointments list
+            setTimeout(() => {
+                window.location.href = "{% url 'appointments:my_appointments' %}";
+            }, 500);
+        } else {
+            showError(data.error || "An error occurred. Please try again.");
+            resetButton();
+        }
+    })
+    .catch(err => {
+        showError("Network error. Please check your connection and try again.");
+        resetButton();
     });
 });
-</script>   
 
+function showError(message) {
+    const errorDiv = document.getElementById('errorMessage');
+    errorDiv.textContent = message;
+    errorDiv.style.display = 'block';
+    errorDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hideError() {
+    document.getElementById('errorMessage').style.display = 'none';
+}
+
+function resetButton() {
+    document.getElementById('confirmBtn').disabled = false;
+    document.getElementById('btnText').style.display = 'inline';
+    document.getElementById('btnLoading').style.display = 'none';
+}
+
+// Initial validation
+validateForm();
+</script>   
 
 {% endblock %}

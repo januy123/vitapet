@@ -1,0 +1,158 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<section class="hero" style="flex-direction: column; align-items: stretch;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+            <h2>Veterinarian Dashboard</h2>
+            <p style="color: #666; margin-top: 0.5rem;">Welcome, Dr. {{ vet.user.get_full_name|default:vet.user.username }}!</p>
+        </div>
+        <div>
+            <!-- <a href="{% url 'logout' %}" class="btn" style="background: #dc3545;">Logout</a> -->
+        </div>
+        <div style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+            <a href="{% url 'appointments:vet_dashboard' %}" class="btn">Vet Dashboard</a>
+            <a href="{% url 'appointments:vet_appointments' %}" class="btn">All Appointments</a>
+        </div>
+    </div>
+
+    <!-- Today's Appointments -->
+    <div class="appt-card">
+        <h3>Today's Appointments ({{ today|date:"F d, Y" }})</h3>
+        {% if today_appointments %}
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Pet</th>
+                    <th>Owner</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in today_appointments %}
+                <tr>
+                    <td>{{ appt.start|date:"H:i" }}</td>
+                    <td>{{ appt.pet.name }}</td>
+                    <td>{{ appt.client.user.get_full_name|default:appt.client.user.username }}</td>
+                    <td>{{ appt.service.name }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if appt.status == 'completed' %}background: #d4edda; color: #155724;
+                            {% elif appt.status == 'confirmed' %}background: #d1ecf1; color: #0c5460;
+                            {% elif appt.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+                            {{ appt.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.status == 'pending' %}
+                            <a href="{% url 'appointments:approve_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">Approve</a>
+                        {% endif %}
+                        {% if appt.status in 'pending,confirmed' %}
+                            <a href="{% url 'appointments:conduct_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem; margin-left: 0.25rem;">Conduct</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="text-align: center; padding: 2rem; color: #666;">No appointments scheduled for today.</p>
+        {% endif %}
+    </div>
+
+    <!-- Pending Appointments -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Upcoming Appointments</h3>
+        {% if pending_appointments %}
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Pet</th>
+                    <th>Owner</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in pending_appointments %}
+                <tr>
+                    <td>{{ appt.start|date:"M d, Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'appointments:pet_history' appt.pet.pet_id %}" style="color: #667eea; text-decoration: underline;">
+                            {{ appt.pet.name }}
+                        </a>
+                    </td>
+                    <td>{{ appt.client.user.get_full_name|default:appt.client.user.username }}</td>
+                    <td>{{ appt.service.name }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if appt.status == 'confirmed' %}background: #d1ecf1; color: #0c5460;
+                            {% else %}background: #fff3cd; color: #856404;{% endif %}">
+                            {{ appt.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.status == 'pending' %}
+                            <a href="{% url 'appointments:approve_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">Approve</a>
+                        {% endif %}
+                        <a href="{% url 'appointments:conduct_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem; margin-left: 0.25rem;">Conduct</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div style="margin-top: 1rem;">
+            <a href="{% url 'appointments:vet_appointments' %}" class="btn">View All Appointments</a>
+        </div>
+        {% else %}
+        <p style="text-align: center; padding: 2rem; color: #666;">No upcoming appointments.</p>
+        {% endif %}
+    </div>
+
+    <!-- Recent Medical Records -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Recent Medical Records</h3>
+        {% if recent_records %}
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Pet</th>
+                    <th>Diagnosis</th>
+                    <th>Follow-up</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in recent_records %}
+                <tr>
+                    <td>{{ record.created_at|date:"M d, Y" }}</td>
+                    <td>{{ record.pet.name }}</td>
+                    <td>{{ record.diagnosis|truncatewords:10 }}</td>
+                    <td>
+                        {% if record.follow_up_required %}
+                            <span style="color: #856404;">Yes - {{ record.follow_up_date|date:"M d, Y"|default:"TBD" }}</span>
+                        {% else %}
+                            <span style="color: #666;">No</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="text-align: center; padding: 2rem; color: #666;">No medical records yet.</p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+

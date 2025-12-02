@@ -1,0 +1,114 @@
+{% extends 'base/client_base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<div class="appt-wrapper">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <div>
+            <h2 class="appt-title">Invoice Details</h2>
+            {% if not is_client_view %}
+                <p style="color: #666; margin-top: 0.5rem;">Viewing as {% if is_admin %}Admin{% else %}Staff{% endif %}</p>
+            {% endif %}
+        </div>
+        <a href="{% url 'billing:client_invoices' %}" class="btn">Back to Invoices</a>
+    </div>
+
+    <!-- Invoice Header -->
+    <div class="appt-card">
+        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1.5rem;">
+            <div>
+                <h3 style="margin: 0 0 0.5rem 0;">Invoice #{{ invoice.invoice_no }}</h3>
+                <p style="margin: 0; color: #666;">Created: {{ invoice.created_at|date:"F d, Y" }}</p>
+            </div>
+            <div style="text-align: right;">
+                <span style="padding: 0.5rem 1rem; border-radius: 6px; font-weight: bold;
+                    {% if invoice.status == 'paid' %}background: #d4edda; color: #155724;
+                    {% elif invoice.status == 'pending' %}background: #fff3cd; color: #856404;
+                    {% elif invoice.status == 'void' %}background: #f8d7da; color: #721c24;
+                    {% else %}background: #e2e3e5; color: #383d41;{% endif %}">
+                    {{ invoice.get_status_display }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Appointment Details -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
+            <div>
+                <h4 style="margin: 0 0 0.5rem 0; color: #667eea;">Appointment Details</h4>
+                <p style="margin: 0.25rem 0;"><strong>Pet:</strong> {{ invoice.appointment.pet.name }}</p>
+                <p style="margin: 0.25rem 0;"><strong>Service:</strong> {{ invoice.service.name }}</p>
+                <p style="margin: 0.25rem 0;"><strong>Veterinarian:</strong> {{ invoice.appointment.vet.user.get_full_name|default:invoice.appointment.vet.user.username }}</p>
+                <p style="margin: 0.25rem 0;"><strong>Date:</strong> {{ invoice.appointment.start|date:"F d, Y H:i" }}</p>
+            </div>
+        </div>
+
+        <!-- Invoice Amounts -->
+        <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span><strong>Invoice Amount:</strong></span>
+                <span><strong>₱{{ invoice.amount|floatformat:2 }}</strong></span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: #28a745;">
+                <span>Total Paid:</span>
+                <span>₱{{ invoice.total_paid|floatformat:2 }}</span>
+            </div>
+            <hr style="margin: 1rem 0; border: none; border-top: 2px solid #dee2e6;">
+            <div style="display: flex; justify-content: space-between; font-size: 1.2rem;">
+                <span><strong>Amount Due:</strong></span>
+                <span style="color: {% if invoice.amount_due > 0 %}#dc3545{% else %}#28a745{% endif %};">
+                    <strong>₱{{ invoice.amount_due|floatformat:2 }}</strong>
+                </span>
+            </div>
+        </div>
+
+        {% if invoice.notes %}
+        <div style="margin-bottom: 1.5rem;">
+            <h4 style="margin: 0 0 0.5rem 0;">Notes</h4>
+            <p style="margin: 0; padding: 1rem; background: #f8f9fa; border-radius: 6px;">{{ invoice.notes }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Payment History -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Payment History</h3>
+        {% if payments %}
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                <tr>
+                    <td>{{ payment.received_at|date:"M d, Y H:i" }}</td>
+                    <td>₱{{ payment.amount|floatformat:2 }}</td>
+                    <td>{{ payment.get_method_display }}</td>
+                    <td>{{ payment.reference|default:"—" }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if payment.status == 'completed' %}background: #d4edda; color: #155724;
+                            {% elif payment.status == 'failed' %}background: #f8d7da; color: #721c24;
+                            {% else %}background: #fff3cd; color: #856404;{% endif %}">
+                            {{ payment.get_status_display }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="text-align: center; padding: 2rem; color: #666;">No payments recorded yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+

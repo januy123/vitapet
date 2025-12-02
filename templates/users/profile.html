@@ -1,0 +1,133 @@
+{% extends 'base/client_base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<div class="appt-wrapper">
+    <h2 class="appt-title">My Profile</h2>
+
+    {% if messages %}
+        <div class="messages-container" style="margin: 1rem 0;">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}" style="padding: 0.75rem; margin: 0.5rem 0; border-radius: 6px; 
+                    {% if message.tags == 'error' %}background: #fee; color: #c33;{% elif message.tags == 'success' %}background: #efe; color: #3c3;{% else %}background: #fff3cd; color: #856404;{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="appt-card">
+        <form method="post" class="profile-form" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <!-- Profile Picture Section -->
+            <section style="margin-bottom: 2rem;">
+                <h3>Profile Picture</h3>
+                <div style="display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;">
+                    <div>
+                        {% if client.profile_picture %}
+                            <img src="{{ client.profile_picture.url }}" alt="Profile Picture" 
+                                 style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 3px solid #ff6b9e; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                        {% else %}
+                            <div style="width: 150px; height: 150px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem; font-weight: bold; border: 3px solid #ff6b9e; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                                {{ request.user.first_name|first|default:request.user.username|first|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label for="id_profile_picture" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">
+                            Upload New Picture
+                        </label>
+                        <input type="file" name="profile_picture" id="id_profile_picture" accept="image/*" 
+                               style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; width: 100%;">
+                        <small style="color: #666; display: block; margin-top: 0.25rem;">
+                            Recommended: Square image, max 2MB. Formats: JPG, PNG, GIF
+                        </small>
+                        {% if client.profile_picture %}
+                            <button type="button" onclick="document.getElementById('id_profile_picture').value='';" 
+                                    style="margin-top: 0.5rem; padding: 0.25rem 0.75rem; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                                Remove Picture
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section style="margin-bottom: 2rem;">
+                <h3>Account Details</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                    {% for field in user_form %}
+                        <div>
+                            <label for="{{ field.id_for_label }}" style="display: block; margin-bottom: 0.25rem; font-weight: bold;">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div style="color: #dc3545; font-size: 0.85rem; margin-top: 0.25rem;">{{ field.errors }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section style="margin-bottom: 2rem;">
+                <h3>Contact Information</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                    {% for field in client_form %}
+                        {% if field.name != 'profile_picture' %}
+                            <div>
+                                <label for="{{ field.id_for_label }}" style="display: block; margin-bottom: 0.25rem; font-weight: bold;">
+                                    {{ field.label }}
+                                </label>
+                                {{ field }}
+                                {% if field.errors %}
+                                    <div style="color: #dc3545; font-size: 0.85rem; margin-top: 0.25rem;">{{ field.errors }}</div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </section>
+
+            <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #dee2e6;">
+                <button type="submit" class="btn" style="padding: 0.75rem 2rem; font-size: 1rem;">Save Changes</button>
+                <a href="{% url 'client_dashboard' %}" class="btn" style="margin-left: 1rem; padding: 0.75rem 2rem; font-size: 1rem; background: #6c757d; text-decoration: none; display: inline-block;">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.profile-form input[type="text"],
+.profile-form input[type="email"],
+.profile-form textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1rem;
+}
+
+.profile-form input[type="text"]:focus,
+.profile-form input[type="email"]:focus,
+.profile-form textarea:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.profile-form section {
+    margin-bottom: 2rem;
+}
+
+.profile-form h3 {
+    margin-bottom: 1rem;
+    color: #667eea;
+    border-bottom: 2px solid #667eea;
+    padding-bottom: 0.5rem;
+}
+</style>
+
+{% endblock %}

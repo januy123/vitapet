@@ -13,6 +13,7 @@ urlpatterns = [
     path('users/', include('users.urls')),
     path('pets/', include('pets.urls')),
     path('appointments/', include('appointments.urls')),
+    path('billing/', include('billing.urls')),
 ]
 
 # ⭐ IMPORTANT (Fixes uploaded photo errors)

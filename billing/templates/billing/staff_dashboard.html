@@ -1,0 +1,239 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<section class="hero" style="flex-direction: column; align-items: stretch;">
+    <h2>{% if is_admin %}Admin{% else %}Staff{% endif %} Billing Dashboard</h2>
+    {% if is_admin and not staff %}
+        <p style="color: #666; margin-top: 0.5rem;">You are accessing as an administrator.</p>
+    {% endif %}
+
+    {% if messages %}
+        <div class="messages-container" style="margin: 1rem 0;">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}" style="padding: 0.75rem; margin: 0.5rem 0; border-radius: 6px; 
+                    {% if message.tags == 'error' %}background: #fee; color: #c33;{% elif message.tags == 'success' %}background: #efe; color: #3c3;{% else %}background: #fff3cd; color: #856404;{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Statistics Cards -->
+    <div class="cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0;">
+        <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.2rem;">Total Revenue</h3>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: bold;">₱{{ total_revenue|floatformat:2 }}</p>
+        </div>
+        <div class="card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.2rem;">Pending Invoices</h3>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: bold;">{{ pending_invoices }}</p>
+        </div>
+        <div class="card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.2rem;">Paid Invoices</h3>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: bold;">{{ paid_invoices }}</p>
+        </div>
+        <div class="card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white;">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.2rem;">Total Invoices</h3>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: bold;">{{ total_invoices }}</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <form method="get" style="display: flex; gap: 1rem; align-items: end; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <label>Search</label>
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Invoice #, Client name..." style="width: 100%; padding: 0.5rem;">
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label>Status</label>
+                <select name="status" style="width: 100%; padding: 0.5rem;">
+                    <option value="">All Statuses</option>
+                    <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>Pending</option>
+                    <option value="paid" {% if status_filter == "paid" %}selected{% endif %}>Paid</option>
+                    <option value="draft" {% if status_filter == "draft" %}selected{% endif %}>Draft</option>
+                    <option value="void" {% if status_filter == "void" %}selected{% endif %}>Void</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn">Filter</button>
+                <a href="{% url 'billing:staff_dashboard' %}" class="btn" style="margin-left: 0.5rem;">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Create Invoice -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Create Invoice</h3>
+        <form method="post" action="{% url 'billing:create_invoice' %}">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                <div>
+                    <label>{{ invoice_form.appointment.label }}</label>
+                    {{ invoice_form.appointment }}
+                    {% if invoice_form.appointment.help_text %}
+                        <small style="color: #666;">{{ invoice_form.appointment.help_text }}</small>
+                    {% endif %}
+                </div>
+                <div>
+                    <label>{{ invoice_form.amount.label }}</label>
+                    {{ invoice_form.amount }}
+                </div>
+            </div>
+            <div style="margin-top: 1rem;">
+                <label>{{ invoice_form.notes.label }}</label>
+                {{ invoice_form.notes }}
+            </div>
+            <button type="submit" class="btn" style="margin-top: 1rem;">Generate Invoice</button>
+        </form>
+    </div>
+
+    <!-- Record Payment -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Record Payment</h3>
+        <form method="post" action="{% url 'billing:record_payment' %}" id="paymentForm">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                <div>
+                    <label>{{ payment_form.invoice.label }}</label>
+                    {{ payment_form.invoice }}
+                </div>
+                <div>
+                    <label>{{ payment_form.amount.label }}</label>
+                    {{ payment_form.amount }}
+                    <small id="amountDue" style="color: #666; display: block; margin-top: 0.25rem;"></small>
+                </div>
+                <div>
+                    <label>{{ payment_form.method.label }}</label>
+                    {{ payment_form.method }}
+                </div>
+                <div>
+                    <label>{{ payment_form.reference.label }}</label>
+                    {{ payment_form.reference }}
+                </div>
+            </div>
+            <button type="submit" class="btn" style="margin-top: 1rem;">Record Payment</button>
+        </form>
+    </div>
+
+    <!-- All Appointments -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>All Appointments</h3>
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Pet</th>
+                    <th>Client</th>
+                    <th>Service</th>
+                    <th>Veterinarian</th>
+                    <th>Scheduled</th>
+                    <th>Status</th>
+                    <th>Invoice</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in pending_appointments %}
+                <tr>
+                    <td>{{ appt.pet.name }}</td>
+                    <td>{{ appt.client.user.get_full_name|default:appt.client.user.username }}</td>
+                    <td>{{ appt.service.name }}</td>
+                    <td>{{ appt.vet.user.get_full_name|default:appt.vet.user.username }}</td>
+                    <td>{{ appt.start|date:"M d, Y H:i" }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if appt.status == 'completed' %}background: #d4edda; color: #155724;
+                            {% elif appt.status == 'confirmed' %}background: #d1ecf1; color: #0c5460;
+                            {% elif appt.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+                            {{ appt.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.invoice %}
+                            <a href="{% url 'billing:invoice_detail' appt.invoice.id %}" style="color: #667eea;">{{ appt.invoice.invoice_no }}</a>
+                        {% else %}
+                            <span style="color: #dc3545;">No Invoice</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if not appt.invoice %}
+                            <span style="color: #856404;">Service: {{ appt.service.name }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" style="text-align: center; padding: 2rem;">No appointments found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Invoices Table -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Invoices</h3>
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Client</th>
+                    <th>Service</th>
+                    <th>Amount</th>
+                    <th>Paid</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                <tr>
+                    <td><a href="{% url 'billing:invoice_detail' invoice.id %}" style="color: #667eea; text-decoration: underline;">{{ invoice.invoice_no }}</a></td>
+                    <td>{{ invoice.client.user.get_full_name|default:invoice.client.user.username }}</td>
+                    <td>{{ invoice.service.name }}</td>
+                    <td>₱{{ invoice.amount|floatformat:2 }}</td>
+                    <td>₱{{ invoice.total_paid|floatformat:2 }}</td>
+                    <td><strong>₱{{ invoice.amount_due|floatformat:2 }}</strong></td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if invoice.status == 'paid' %}background: #d4edda; color: #155724;
+                            {% elif invoice.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% elif invoice.status == 'void' %}background: #f8d7da; color: #721c24;
+                            {% else %}background: #e2e3e5; color: #383d41;{% endif %}">
+                            {{ invoice.get_status_display }}
+                        </span>
+                    </td>
+                    <td>{{ invoice.created_at|date:"M d, Y" }}</td>
+                    <td>
+                        <a href="{% url 'billing:invoice_detail' invoice.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">View</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" style="text-align: center; padding: 2rem;">No invoices found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script>
+// Update amount due when invoice is selected
+document.getElementById('id_invoice').addEventListener('change', function() {
+    const selectedText = this.options[this.selectedIndex].text;
+    const amountDue = document.getElementById('amountDue');
+    
+    // Extract amount from option text (format: "INV-xxx - Name (₱X.XX due)")
+    const match = selectedText.match(/₱([\d,]+\.?\d*)/);
+    if (match) {
+        amountDue.textContent = 'Outstanding balance: ' + match[0];
+    } else {
+        amountDue.textContent = '';
+    }
+});
+</script>
+
+{% endblock %}

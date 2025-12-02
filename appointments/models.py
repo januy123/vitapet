@@ -117,3 +117,53 @@ class Appointment(models.Model):
         self.clean()
         # check conflicts inside transaction in view to avoid race. Save simple here.
         super().save(*args, **kwargs)
+
+
+class MedicalRecord(models.Model):
+    """Medical records created by veterinarians for appointments"""
+    appointment = models.OneToOneField(
+        Appointment,
+        on_delete=models.CASCADE,
+        related_name="medical_record"
+    )
+    vet = models.ForeignKey(Veterinarian, on_delete=models.CASCADE, related_name="medical_records")
+    pet = models.ForeignKey("pets.Pet", on_delete=models.CASCADE, related_name="medical_records")
+    diagnosis = models.TextField(help_text="Diagnosis and findings")
+    treatment = models.TextField(help_text="Treatment provided")
+    prescription = models.TextField(blank=True, help_text="Prescribed medications")
+    notes = models.TextField(blank=True, help_text="Additional notes")
+    follow_up_required = models.BooleanField(default=False)
+    follow_up_date = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"Medical Record - {self.pet.name} - {self.appointment.start:%Y-%m-%d}"
+
+
+class MedicalRecord(models.Model):
+    """Medical records created by veterinarians for appointments"""
+    appointment = models.OneToOneField(
+        Appointment,
+        on_delete=models.CASCADE,
+        related_name="medical_record"
+    )
+    vet = models.ForeignKey(Veterinarian, on_delete=models.CASCADE, related_name="medical_records")
+    pet = models.ForeignKey("pets.Pet", on_delete=models.CASCADE, related_name="medical_records")
+    diagnosis = models.TextField(help_text="Diagnosis and findings")
+    treatment = models.TextField(help_text="Treatment provided")
+    prescription = models.TextField(blank=True, help_text="Prescribed medications")
+    notes = models.TextField(blank=True, help_text="Additional notes")
+    follow_up_required = models.BooleanField(default=False)
+    follow_up_date = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"Medical Record - {self.pet.name} - {self.appointment.start:%Y-%m-%d}"

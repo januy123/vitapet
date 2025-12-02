@@ -22,8 +22,12 @@
         <h1 class="clinic-name"> VitaPet Clinic</h1>
     </div>
     <div class="right">
-        <img src="{% static 'css/images/dogg.png' %}" class="user-img">
-        <span class="username">{{ request.user.username }}</span>
+        {% if request.user.client.profile_picture %}
+            <img src="{{ request.user.client.profile_picture.url }}" alt="Profile" class="user-img" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #ff6b9e;">
+        {% else %}
+            <img src="{% static 'css/images/dogg.png' %}" class="user-img">
+        {% endif %}
+        <span class="username">{{ request.user.get_full_name|default:request.user.username }}</span>
     </div>
 </nav>
 
@@ -36,6 +40,11 @@
             <li><a href="/appointments/book/"> Book Appointment</a></li>
             <li><a href="/appointments/my/"> My Appointments</a></li>
             <li><a href="/pets/"> My Pets</a></li>
+            {% if user.is_superuser or user.is_staff or user.staff %}
+                <li><a href="/billing/staff/"> Billing & Invoices (Admin)</a></li>
+            {% elif user.client %}
+                <li><a href="/billing/my-invoices/"> My Invoices & Payments</a></li>
+            {% endif %}
             <li><a href="/users/profile/"> Profile</a></li>
             <li><a href="/users/logout/"> Logout</a></li>
         </ul>

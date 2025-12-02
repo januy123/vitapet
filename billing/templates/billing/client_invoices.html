@@ -1,0 +1,96 @@
+{% extends 'base/client_base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<div class="appt-wrapper">
+    <h2 class="appt-title">{% if is_client_view %}My{% else %}All{% endif %} Invoices & Payments</h2>
+    {% if not is_client_view %}
+        <p style="color: #666; margin-top: 0.5rem;">Viewing all invoices as {% if is_admin %}Admin{% else %}Staff{% endif %}</p>
+    {% endif %}
+
+    {% if messages %}
+        <div class="messages-container" style="margin: 1rem 0;">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Statistics -->
+    <div class="cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0;">
+        <div class="card">
+            <h3>Total Invoices</h3>
+            <p style="font-size: 1.5rem; font-weight: bold; margin: 0.5rem 0;">{{ total_invoices }}</p>
+        </div>
+        <div class="card">
+            <h3>Pending</h3>
+            <p style="font-size: 1.5rem; font-weight: bold; margin: 0.5rem 0; color: #856404;">{{ pending_invoices }}</p>
+        </div>
+        <div class="card">
+            <h3>Paid</h3>
+            <p style="font-size: 1.5rem; font-weight: bold; margin: 0.5rem 0; color: #155724;">{{ paid_invoices }}</p>
+        </div>
+        <div class="card">
+            <h3>Total Owed</h3>
+            <p style="font-size: 1.5rem; font-weight: bold; margin: 0.5rem 0; color: #dc3545;">₱{{ total_owed|floatformat:2 }}</p>
+        </div>
+    </div>
+
+    <!-- Invoices Table -->
+    <div class="appt-card">
+        <h3>Invoice History</h3>
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Pet</th>
+                    <th>Service</th>
+                    <th>Amount</th>
+                    <th>Paid</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                <tr>
+                    <td><strong>{{ invoice.invoice_no }}</strong></td>
+                    <td>{{ invoice.appointment.pet.name }}</td>
+                    <td>{{ invoice.service.name }}</td>
+                    <td>₱{{ invoice.amount|floatformat:2 }}</td>
+                    <td>₱{{ invoice.total_paid|floatformat:2 }}</td>
+                    <td><strong style="color: {% if invoice.amount_due > 0 %}#dc3545{% else %}#28a745{% endif %};">
+                        ₱{{ invoice.amount_due|floatformat:2 }}
+                    </strong></td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if invoice.status == 'paid' %}background: #d4edda; color: #155724;
+                            {% elif invoice.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% elif invoice.status == 'void' %}background: #f8d7da; color: #721c24;
+                            {% else %}background: #e2e3e5; color: #383d41;{% endif %}">
+                            {{ invoice.get_status_display }}
+                        </span>
+                    </td>
+                    <td>{{ invoice.created_at|date:"M d, Y" }}</td>
+                    <td>
+                        <a href="{% url 'billing:client_invoice_detail' invoice.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">View</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" style="text-align: center; padding: 2rem; color: #666;">
+                        No invoices found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+

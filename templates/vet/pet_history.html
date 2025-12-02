@@ -1,0 +1,161 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<section class="hero" style="flex-direction: column; align-items: stretch;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+            <h2>Medical History - {{ pet.name }}</h2>
+            <p style="color: #666; margin-top: 0.5rem;">
+                Owner: {{ pet.owner.user.get_full_name|default:pet.owner.user.username }} | 
+                Species: {{ pet.species }} | 
+                Breed: {{ pet.breed|default:"—" }}
+            </p>
+        </div>
+        <a href="{% url 'appointments:vet_appointments' %}" class="btn">Back to Appointments</a>
+    </div>
+
+    <!-- Pet Info Card -->
+    <div class="appt-card">
+        <h3>Pet Information</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+            <div>
+                {% if pet.photo %}
+                    <img src="{{ pet.photo.url }}" alt="{{ pet.name }}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; border: 2px solid #ff6b9e;">
+                {% else %}
+                    <div style="width: 150px; height: 150px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem;">
+                        🐾
+                    </div>
+                {% endif %}
+            </div>
+            <div>
+                <p style="margin: 0.5rem 0;"><strong>Name:</strong> {{ pet.name }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Species:</strong> {{ pet.species }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Breed:</strong> {{ pet.breed|default:"—" }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Gender:</strong> {{ pet.gender }}</p>
+                {% if pet.birthdate %}
+                <p style="margin: 0.5rem 0;"><strong>Birthdate:</strong> {{ pet.birthdate|date:"F d, Y" }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Medical Records -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Medical Records</h3>
+        {% if medical_records %}
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            {% for record in medical_records %}
+            <div style="border: 1px solid #dee2e6; border-radius: 8px; padding: 1.5rem; background: #f8f9fa;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                    <div>
+                        <h4 style="margin: 0 0 0.5rem 0; color: #667eea;">Record from {{ record.appointment.start|date:"F d, Y" }}</h4>
+                        <p style="margin: 0; color: #666; font-size: 0.9rem;">
+                            Created: {{ record.created_at|date:"M d, Y H:i" }}
+                            {% if record.updated_at != record.created_at %}
+                                | Updated: {{ record.updated_at|date:"M d, Y H:i" }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    <a href="{% url 'appointments:conduct_appointment' record.appointment.id %}" class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">View/Edit</a>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                    <div>
+                        <strong>Diagnosis:</strong>
+                        <p style="margin: 0.5rem 0; padding: 0.75rem; background: white; border-radius: 6px;">{{ record.diagnosis }}</p>
+                    </div>
+                    <div>
+                        <strong>Treatment:</strong>
+                        <p style="margin: 0.5rem 0; padding: 0.75rem; background: white; border-radius: 6px;">{{ record.treatment }}</p>
+                    </div>
+                </div>
+                
+                {% if record.prescription %}
+                <div style="margin-top: 1rem;">
+                    <strong>Prescription:</strong>
+                    <p style="margin: 0.5rem 0; padding: 0.75rem; background: white; border-radius: 6px;">{{ record.prescription }}</p>
+                </div>
+                {% endif %}
+                
+                {% if record.notes %}
+                <div style="margin-top: 1rem;">
+                    <strong>Notes:</strong>
+                    <p style="margin: 0.5rem 0; padding: 0.75rem; background: white; border-radius: 6px;">{{ record.notes }}</p>
+                </div>
+                {% endif %}
+                
+                {% if record.follow_up_required %}
+                <div style="margin-top: 1rem; padding: 0.75rem; background: #fff3cd; border-radius: 6px; border-left: 4px solid #ffc107;">
+                    <strong>Follow-up Required:</strong>
+                    {% if record.follow_up_date %}
+                        Scheduled for {{ record.follow_up_date|date:"F d, Y" }}
+                    {% else %}
+                        Date to be determined
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="text-align: center; padding: 2rem; color: #666;">No medical records found for this pet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Appointment History -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>Appointment History</h3>
+        {% if appointments %}
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Medical Record</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in appointments %}
+                <tr>
+                    <td>{{ appt.start|date:"M d, Y H:i" }}</td>
+                    <td>{{ appt.service.name }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if appt.status == 'completed' %}background: #d4edda; color: #155724;
+                            {% elif appt.status == 'confirmed' %}background: #d1ecf1; color: #0c5460;
+                            {% elif appt.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+                            {{ appt.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.medical_record %}
+                            <span style="color: #28a745;">✓ Recorded</span>
+                        {% else %}
+                            <span style="color: #666;">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if appt.status in 'pending,confirmed' %}
+                            <a href="{% url 'appointments:conduct_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">Conduct</a>
+                        {% elif appt.medical_record %}
+                            <a href="{% url 'appointments:conduct_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem; background: #28a745;">View Record</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="text-align: center; padding: 2rem; color: #666;">No appointment history found.</p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+

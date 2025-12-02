@@ -1,0 +1,90 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/appointments.css' %}">
+
+<section class="hero" style="flex-direction: column; align-items: stretch;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>My Appointments</h2>
+        <a href="{% url 'appointments:vet_dashboard' %}" class="btn">Back to Dashboard</a>
+    </div>
+
+    <!-- Filter -->
+    <div class="appt-card">
+        <form method="get" style="display: flex; gap: 1rem; align-items: end; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <label>Status</label>
+                <select name="status" style="width: 100%; padding: 0.5rem;">
+                    <option value="">All Statuses</option>
+                    <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>Pending</option>
+                    <option value="confirmed" {% if status_filter == "confirmed" %}selected{% endif %}>Confirmed</option>
+                    <option value="completed" {% if status_filter == "completed" %}selected{% endif %}>Completed</option>
+                    <option value="cancelled" {% if status_filter == "cancelled" %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn">Filter</button>
+                <a href="{% url 'appointments:vet_appointments' %}" class="btn" style="margin-left: 0.5rem;">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Appointments Table -->
+    <div class="appt-card" style="margin-top: 2rem;">
+        <h3>All Appointments</h3>
+        {% if appointments %}
+        <table class="appt-table">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Pet</th>
+                    <th>Owner</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in appointments %}
+                <tr>
+                    <td>{{ appt.start|date:"M d, Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'appointments:pet_history' appt.pet.pet_id %}" style="color: #667eea; text-decoration: underline;">
+                            {{ appt.pet.name }}
+                        </a>
+                    </td>
+                    <td>{{ appt.client.user.get_full_name|default:appt.client.user.username }}</td>
+                    <td>{{ appt.service.name }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if appt.status == 'completed' %}background: #d4edda; color: #155724;
+                            {% elif appt.status == 'confirmed' %}background: #d1ecf1; color: #0c5460;
+                            {% elif appt.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+                            {{ appt.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.status == 'pending' %}
+                            <a href="{% url 'appointments:approve_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">Approve</a>
+                        {% endif %}
+                        {% if appt.status in 'pending,confirmed' %}
+                            <a href="{% url 'appointments:conduct_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem; margin-left: 0.25rem;">Conduct</a>
+                        {% endif %}
+                        {% if appt.medical_record %}
+                            <a href="{% url 'appointments:conduct_appointment' appt.id %}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.85rem; margin-left: 0.25rem; background: #28a745;">View Record</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="text-align: center; padding: 2rem; color: #666;">No appointments found.</p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+
