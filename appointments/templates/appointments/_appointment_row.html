@@ -1,7 +1,24 @@
-<tr>
+<tr id="appt-{{ appt.id }}">
     <td>{{ appt.pet.name }}</td>
     <td>{{ appt.service.name }}</td>
-    <td>{{ appt.vet.user.get_full_name|default:appt.vet.user.username }}</td>
-    <td>{{ appt.start|date:"Y-m-d H:i" }}</td>
-    <td>{{ appt.get_status_display }}</td>
+    <td>{{ appt.vet.user.first_name }} {{ appt.vet.user.last_name }}</td>
+    <td>{{ appt.start|date:"M d, Y H:i" }}</td>
+
+    <td class="status-cell">
+        {% if appt.status == "cancelled" %}
+            <span class="status cancelled">Cancelled</span>
+        {% elif appt.status == "confirmed" %}
+            <span class="status confirmed">Confirmed</span>
+        {% else %}
+            <span class="status pending">Pending</span>
+        {% endif %}
+    </td>
+
+    <td class="action-cell">
+        {% if appt.status != "cancelled" %}
+        <button class="cancel-btn" data-id="{{ appt.id }}">Cancel</button>
+        {% else %}
+        <span style="color: #ff0000;">—</span>
+        {% endif %}
+    </td>
 </tr>

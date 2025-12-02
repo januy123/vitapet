@@ -12,4 +12,6 @@ urlpatterns = [
 
     path("my/", views.my_appointments, name="my_appointments"),
 
+    path('ajax/cancel/<int:appt_id>/', views.cancel_appointment, name='cancel_appointment'),
+
 ]

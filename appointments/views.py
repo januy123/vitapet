@@ -10,6 +10,7 @@ from pets.models import Pet
 from users.models import Client
 from .utils import get_vet_daily_slots
 from datetime import datetime
+from django.views.decorators.http import require_POST
 
 @login_required
 def booking_start(request):
@@ -133,3 +134,22 @@ def my_appointments(request):
     return render(request, "appointments/my_appointments.html", {
         "appointments": appointments
     })
+
+@login_required
+@require_POST
+def cancel_appointment(request, appt_id):
+
+    try:
+        appt = Appointment.objects.get(id=appt_id, client=request.user.client)
+    except Appointment.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Appointment not found."})
+
+    # Prevent recancel
+    if appt.status == "cancelled":
+        return JsonResponse({"success": False, "error": "Already cancelled."})
+
+    # Update the status
+    appt.status = "cancelled"
+    appt.save()
+
+    return JsonResponse({"success": True})

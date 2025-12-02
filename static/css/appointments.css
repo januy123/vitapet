@@ -321,3 +321,19 @@
     background: #ffc9c9;
     color: #8d2a2a;
 }
+.cancel-btn {
+    background: #ff5b5b;
+    color: white;
+    border: none;
+    padding: 7px 15px;
+    font-size: 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+    font-weight: 600;
+}
+
+.cancel-btn:hover {
+    background: #d90000;
+    transform: scale(1.05);
+}

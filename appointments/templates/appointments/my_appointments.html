@@ -17,6 +17,7 @@
                     <th>Veterinarian</th>
                     <th>Date & Time</th>
                     <th>Status</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -25,7 +26,7 @@
                     {% include "appointments/_appointment_row.html" with appt=appt %}
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="no-appts">You have no appointments yet.</td>
+                    <td colspan="6" class="no-appts">You have no appointments yet.</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -33,5 +34,48 @@
     </div>
 
 </div>
+
+<!-- PUT YOUR SCRIPT HERE -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".cancel-btn").forEach(btn => {
+        btn.addEventListener("click", function() {
+
+            const id = this.dataset.id;
+
+            if (!confirm("Are you sure you want to cancel this appointment?"))
+                return;
+
+            fetch(`/appointments/ajax/cancel/${id}/`, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": "{{ csrf_token }}",
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+
+                if (data.success) {
+
+                    const row = document.getElementById(`appt-${id}`);
+
+                    // ★ REMOVE THE ROW SMOOTHLY WITH ANIMATION
+                    row.style.transition = "0.3s";
+                    row.style.opacity = "0";
+                    row.style.transform = "scale(0.97)";
+
+                    setTimeout(() => {
+                        row.remove();
+                    }, 300);
+
+                } else {
+                    alert(data.error);
+                }
+            });
+        });
+    });
+});
+</script>
+
 
 {% endblock %}
