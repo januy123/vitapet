@@ -17,15 +17,66 @@
                     <th>Veterinarian</th>
                     <th>Date & Time</th>
                     <th>Status</th>
+                    <th>Payment</th>
+                    <th>Invoice</th>
                 </tr>
             </thead>
 
             <tbody>
                 {% for appt in appointments %}
-                    {% include "appointments/_appointment_row.html" with appt=appt %}
+                <tr>
+                    <td>{{ appt.pet.name }}</td>
+                    <td>{{ appt.service.name }}</td>
+                    <td>{{ appt.vet.user.get_full_name|default:appt.vet.user.username }}</td>
+                    <td>{{ appt.start|date:"M d, Y H:i" }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+                            {% if appt.status == 'completed' %}background: #d4edda; color: #155724;
+                            {% elif appt.status == 'confirmed' %}background: #d1ecf1; color: #0c5460;
+                            {% elif appt.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+                            {{ appt.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.invoice %}
+                            {% with payment=appt.invoice.payments.first %}
+                                {% if payment %}
+                                    <div style="font-size: 0.9rem;">
+                                        <strong>{{ payment.get_method_display }}</strong><br>
+                                        <span style="padding: 0.2rem 0.4rem; border-radius: 3px; font-size: 0.8rem;
+                                            {% if payment.status == 'completed' %}background: #d4edda; color: #155724;
+                                            {% elif payment.status == 'pending' %}background: #fff3cd; color: #856404;
+                                            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+                                            {{ payment.get_status_display }}
+                                        </span>
+                                        {% if payment.reference %}
+                                            <br><small style="color: #666;">Ref: {{ payment.reference }}</small>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <span style="color: #666;">No payment info</span>
+                                {% endif %}
+                            {% endwith %}
+                        {% else %}
+                            <span style="color: #dc3545;">No invoice</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if appt.invoice %}
+                            <a href="{% url 'billing:client_invoice_detail' appt.invoice.id %}" style="color: #667eea; text-decoration: underline;">
+                                {{ appt.invoice.invoice_no }}
+                            </a>
+                            <br>
+                            <small style="color: #666;">₱{{ appt.invoice.amount|floatformat:2 }}</small>
+                        {% else %}
+                            <span style="color: #999;">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="no-appts">You have no appointments yet.</td>
+                    <td colspan="7" class="no-appts">You have no appointments yet.</td>
                 </tr>
                 {% endfor %}
             </tbody>

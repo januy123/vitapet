@@ -11,6 +11,7 @@ from pets.models import Pet
 from users.models import Client
 from .utils import get_vet_daily_slots
 from datetime import datetime
+from decimal import Decimal
 
 @login_required
 def booking_start(request):
@@ -88,10 +89,12 @@ def fetch_slots(request):
 
 
 @login_required
-def book_slot(request): 
+def book_slot(request):
     """
-    POST booking. Expects: pet_id, vet_id, service_id, start (ISO), notes (optional)
+    POST booking. Expects: pet_id, vet_id, service_id, start (ISO), notes (optional),
+    payment_method, reference_number, proof_of_payment (optional file)
     We'll use DB transaction + re-check overlap to avoid race.
+    Auto-creates invoice and payment record.
     """
     if request.method != "POST":
         return HttpResponseBadRequest("POST only")
@@ -101,9 +104,12 @@ def book_slot(request):
     service_id = request.POST.get("service_id")
     start_iso = request.POST.get("start")
     notes = request.POST.get("notes", "").strip()
+    payment_method = request.POST.get("payment_method")
+    reference_number = request.POST.get("reference_number", "").strip()
+    proof_file = request.FILES.get("proof_of_payment")
 
-    if not all([pet_id, vet_id, service_id, start_iso]):
-        return JsonResponse({"success": False, "error": "Please fill in all required fields."}, status=400)
+    if not all([pet_id, vet_id, service_id, start_iso, payment_method]):
+        return JsonResponse({"success": False, "error": "Please fill in all required fields including payment method."}, status=400)
 
     try:
         pet = get_object_or_404(Pet, pet_id=pet_id)
@@ -145,6 +151,7 @@ def book_slot(request):
                     "error": "This time slot is no longer available. Please select another time."
                 }, status=409)
 
+            # Create appointment
             ap = Appointment.objects.create(
                 pet=pet,
                 client=pet.owner,
@@ -152,18 +159,42 @@ def book_slot(request):
                 service=service,
                 start=start_dt,
                 end=end_dt,
-                status="pending",  # Changed to pending - staff/vet can confirm later
+                status="pending",
                 notes=notes
             )
+
+            # Auto-create invoice
+            from billing.models import Invoice, Payment
+            
+            invoice = Invoice.objects.create(
+                appointment=ap,
+                client=pet.owner,
+                service=service,
+                amount=service.price or Decimal("0.00"),
+                status="pending",
+                notes=f"Auto-generated for appointment on {start_dt.strftime('%B %d, %Y at %I:%M %p')}"
+            )
+
+            # Create payment record
+            payment = Payment.objects.create(
+                invoice=invoice,
+                amount=service.price or Decimal("0.00"),
+                method=payment_method,
+                status="pending",
+                reference=reference_number,
+                proof_of_payment=proof_file
+            )
+
     except Exception as e:
-        return JsonResponse({"success": False, "error": "An error occurred while booking. Please try again."}, status=500)
+        return JsonResponse({"success": False, "error": f"An error occurred while booking: {str(e)}"}, status=500)
 
     html = render_to_string("appointments/_appointment_row.html", {"appt": ap})
     return JsonResponse({
         "success": True, 
         "html": html, 
         "appointment_id": ap.id,
-        "message": f"Appointment booked successfully for {pet.name} on {start_dt.strftime('%B %d, %Y at %I:%M %p')}"
+        "invoice_no": invoice.invoice_no,
+        "message": f"Appointment booked successfully for {pet.name} on {start_dt.strftime('%B %d, %Y at %I:%M %p')}. Invoice {invoice.invoice_no} created. Payment pending verification."
     })
 
 
@@ -183,7 +214,9 @@ def my_appointments(request):
         messages.error(request, "Client profile not found.")
         return redirect("home")
     
-    appointments = Appointment.objects.filter(client=client).order_by('-start')
+    appointments = Appointment.objects.filter(client=client).select_related(
+        'pet', 'service', 'vet__user'
+    ).prefetch_related('invoice__payments').order_by('-start')
 
     return render(request, "appointments/my_appointments.html", {
         "appointments": appointments

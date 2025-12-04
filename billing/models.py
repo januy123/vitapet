@@ -71,9 +71,11 @@ class Invoice(models.Model):
 
 class Payment(models.Model):
     METHOD_CHOICES = [
+        ("gcash", "GCash"),
+        ("paymaya", "PayMaya"),
+        ("bank_transfer", "Bank Transfer"),
+        ("card", "Credit/Debit Card"),
         ("cash", "Cash"),
-        ("card", "Card"),
-        ("online", "Online Transfer"),
     ]
     STATUS_CHOICES = [
         ("pending", "Pending"),
@@ -98,9 +100,15 @@ class Payment(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.00"))],
     )
-    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="cash")
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="gcash")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
-    reference = models.CharField(max_length=100, blank=True)
+    reference = models.CharField(max_length=100, blank=True, help_text="Transaction/Reference Number")
+    proof_of_payment = models.ImageField(
+        upload_to='payment_proofs/',
+        null=True,
+        blank=True,
+        help_text="Upload payment screenshot (optional)"
+    )
     received_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -2,6 +2,38 @@
     <td>{{ appt.pet.name }}</td>
     <td>{{ appt.service.name }}</td>
     <td>{{ appt.vet.user.get_full_name|default:appt.vet.user.username }}</td>
-    <td>{{ appt.start|date:"Y-m-d H:i" }}</td>
-    <td>{{ appt.get_status_display }}</td>
+    <td>{{ appt.start|date:"M d, Y H:i" }}</td>
+    <td>
+        <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+            {% if appt.status == 'completed' %}background: #d4edda; color: #155724;
+            {% elif appt.status == 'confirmed' %}background: #d1ecf1; color: #0c5460;
+            {% elif appt.status == 'pending' %}background: #fff3cd; color: #856404;
+            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+            {{ appt.get_status_display }}
+        </span>
+    </td>
+    <td>
+        {% if appt.invoice %}
+            {% with payment=appt.invoice.payments.first %}
+                {% if payment %}
+                    <div style="font-size: 0.9rem;">
+                        <strong>{{ payment.get_method_display }}</strong><br>
+                        <span style="padding: 0.2rem 0.4rem; border-radius: 3px; font-size: 0.8rem;
+                            {% if payment.status == 'completed' %}background: #d4edda; color: #155724;
+                            {% elif payment.status == 'pending' %}background: #fff3cd; color: #856404;
+                            {% else %}background: #f8d7da; color: #721c24;{% endif %}">
+                            {{ payment.get_status_display }}
+                        </span>
+                    </div>
+                {% endif %}
+            {% endwith %}
+        {% endif %}
+    </td>
+    <td>
+        {% if appt.invoice %}
+            {{ appt.invoice.invoice_no }}
+        {% else %}
+            <span style="color: #999;">-</span>
+        {% endif %}
+    </td>
 </tr>

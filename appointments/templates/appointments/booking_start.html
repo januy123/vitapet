@@ -40,7 +40,7 @@
         <h2>Book an Appointment</h2>
         <p class="subtext">Fill out the details below to proceed.</p>
 
-        <form id="bookingForm">
+        <form id="bookingForm" enctype="multipart/form-data">
             {% csrf_token %}
 
             <div class="form-group">
@@ -82,6 +82,39 @@
                 <textarea id="notesField" name="notes" rows="3" placeholder="Any special instructions or concerns..."></textarea>
             </div>
 
+            <!-- PAYMENT SECTION -->
+            <div style="margin: 1.5rem 0; padding: 1rem; background: #f0f8ff; border-radius: 8px; border-left: 4px solid #4facfe;">
+                <h4 style="margin-top: 0; color: #0c5460;">💳 Payment Information</h4>
+                
+                <div class="form-group">
+                    <label>Payment Method <span style="color: red;">*</span></label>
+                    <select id="paymentMethod" name="payment_method" required>
+                        <option value="">-- select payment method --</option>
+                        <option value="gcash">GCash</option>
+                        <option value="paymaya">PayMaya</option>
+                        <option value="bank_transfer">Bank Transfer</option>
+                        <option value="card">Credit/Debit Card</option>
+                        <option value="cash">Cash (Pay at Clinic)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Reference/Transaction Number</label>
+                    <input type="text" id="referenceNumber" name="reference_number" placeholder="e.g., GCash Ref: 123456789" />
+                    <small style="color: #666; display: block; margin-top: 0.25rem;">Enter your transaction reference number for online payments</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Proof of Payment (Optional)</label>
+                    <input type="file" id="proofOfPayment" name="proof_of_payment" accept="image/*" />
+                    <small style="color: #666; display: block; margin-top: 0.25rem;">Upload screenshot of payment confirmation</small>
+                </div>
+
+                <div id="paymentInstructions" style="display: none; margin-top: 1rem; padding: 0.75rem; background: white; border-radius: 6px; font-size: 0.9rem;">
+                    <!-- Dynamic payment instructions will appear here -->
+                </div>
+            </div>
+
             <div id="appointmentSummary" style="display: none; margin: 1rem 0; padding: 1rem; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #ff6b9e;">
                 <h4 style="margin-top: 0;">Appointment Summary</h4>
                 <p id="summaryText"></p>
@@ -92,8 +125,8 @@
             <div id="errorMessage" style="display: none; padding: 0.75rem; margin: 1rem 0; background: #fee; color: #c33; border-radius: 6px; border: 1px solid #fcc;"></div>
 
             <button id="confirmBtn" type="button" class="btn-confirm" disabled>
-                <span id="btnText">Confirm Booking</span>
-                <span id="btnLoading" style="display: none;">Booking...</span>
+                <span id="btnText">Confirm Booking & Payment</span>
+                <span id="btnLoading" style="display: none;">Processing...</span>
             </button>
         </form>
     </div>
@@ -123,14 +156,64 @@
 let selectedStart = null;
 let selectedService = null;
 
+// ================ PAYMENT INSTRUCTIONS ================
+const paymentInstructions = {
+    gcash: `
+        <strong>📱 GCash Payment:</strong><br>
+        1. Send payment to: <strong>0917-123-4567</strong><br>
+        2. Account Name: <strong>Vet Clinic Demo</strong><br>
+        3. Enter the reference number above<br>
+        4. Upload screenshot of confirmation (optional)
+    `,
+    paymaya: `
+        <strong>💰 PayMaya Payment:</strong><br>
+        1. Send payment to: <strong>0917-123-4567</strong><br>
+        2. Account Name: <strong>Vet Clinic Demo</strong><br>
+        3. Enter the reference number above<br>
+        4. Upload screenshot of confirmation (optional)
+    `,
+    bank_transfer: `
+        <strong>🏦 Bank Transfer:</strong><br>
+        <strong>BPI:</strong> 1234-5678-90<br>
+        <strong>BDO:</strong> 9876-5432-10<br>
+        Account Name: <strong>Vet Clinic Demo Inc.</strong><br>
+        Enter the reference number above and upload screenshot
+    `,
+    card: `
+        <strong>💳 Card Payment:</strong><br>
+        Payment will be processed at the clinic.<br>
+        Please bring your card on appointment day.
+    `,
+    cash: `
+        <strong>💵 Cash Payment:</strong><br>
+        Payment will be collected at the clinic.<br>
+        Please bring exact amount if possible.
+    `
+};
+
+document.getElementById('paymentMethod').addEventListener('change', function() {
+    const method = this.value;
+    const instructionsDiv = document.getElementById('paymentInstructions');
+    
+    if (method && paymentInstructions[method]) {
+        instructionsDiv.innerHTML = paymentInstructions[method];
+        instructionsDiv.style.display = 'block';
+    } else {
+        instructionsDiv.style.display = 'none';
+    }
+    
+    validateForm();
+});
+
 // ================ VALIDATION ================
 function validateForm() {
     const pet = document.getElementById('petSelect').value;
     const service = document.getElementById('serviceSelect').value;
     const vet = document.querySelector('#vetContainer select')?.value;
     const date = document.getElementById('appointmentDate').value;
+    const paymentMethod = document.getElementById('paymentMethod').value;
     
-    const isValid = pet && service && vet && date && selectedStart;
+    const isValid = pet && service && vet && date && selectedStart && paymentMethod;
     document.getElementById('confirmBtn').disabled = !isValid;
     updateSummary();
     return isValid;
@@ -143,13 +226,15 @@ function updateSummary() {
     const petSelect = document.getElementById('petSelect');
     const serviceSelect = document.getElementById('serviceSelect');
     const vetSelect = document.querySelector('#vetContainer select');
+    const paymentMethodSelect = document.getElementById('paymentMethod');
     const date = document.getElementById('appointmentDate').value;
     
-    if (petSelect.value && serviceSelect.value && vetSelect?.value && date && selectedStart) {
+    if (petSelect.value && serviceSelect.value && vetSelect?.value && date && selectedStart && paymentMethodSelect.value) {
         const petName = petSelect.options[petSelect.selectedIndex].text;
         const serviceName = serviceSelect.options[serviceSelect.selectedIndex].text;
         const vetName = vetSelect.options[vetSelect.selectedIndex].text;
         const servicePrice = serviceSelect.options[serviceSelect.selectedIndex].dataset.price;
+        const paymentMethodText = paymentMethodSelect.options[paymentMethodSelect.selectedIndex].text;
         
         const dateObj = new Date(selectedStart);
         const dateStr = dateObj.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -158,9 +243,10 @@ function updateSummary() {
         let summary = `<strong>Pet:</strong> ${petName}<br>`;
         summary += `<strong>Service:</strong> ${serviceName}<br>`;
         summary += `<strong>Veterinarian:</strong> ${vetName}<br>`;
-        summary += `<strong>Date & Time:</strong> ${dateStr} at ${timeStr}`;
+        summary += `<strong>Date & Time:</strong> ${dateStr} at ${timeStr}<br>`;
+        summary += `<strong>Payment Method:</strong> ${paymentMethodText}`;
         if (servicePrice && parseFloat(servicePrice) > 0) {
-            summary += `<br><strong>Estimated Cost:</strong> ₱${parseFloat(servicePrice).toFixed(2)}`;
+            summary += `<br><strong>Amount to Pay:</strong> ₱${parseFloat(servicePrice).toFixed(2)}`;
         }
         
         summaryText.innerHTML = summary;
@@ -174,7 +260,7 @@ function updateSummary() {
 document.getElementById('serviceSelect').addEventListener('change', function() {
     const serviceId = this.value;
     selectedService = serviceId;
-    selectedStart = null; // Reset slot selection
+    selectedStart = null;
     document.getElementById('slotsContainer').innerHTML = '';
     document.getElementById('appointmentDate').value = '';
     document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected'));
@@ -266,7 +352,7 @@ document.getElementById("calendar").addEventListener("click", function(e){
     if (isPastDate(date)) return;
 
     document.getElementById("appointmentDate").value = date;
-    selectedStart = null; // Reset slot selection
+    selectedStart = null;
 
     document.querySelectorAll(".cal-day").forEach(x => x.classList.remove("selected"));
     e.target.classList.add("selected");
@@ -316,7 +402,6 @@ function fetchSlots() {
         const container = document.getElementById('slotsContainer');
         container.innerHTML = data.html;
 
-        // Re-attach click handlers for new buttons
         container.querySelectorAll(".slot-button").forEach(btn => {
             btn.addEventListener("click", function () {
                 container.querySelectorAll(".slot-button").forEach(b =>
@@ -328,7 +413,6 @@ function fetchSlots() {
             });
         });
 
-        // Restore previously selected slot (if still available)
         if (selectedStart) {
             const oldBtn = container.querySelector(`.slot-button[data-start="${selectedStart}"]`);
             if (oldBtn) oldBtn.classList.add("selected-slot");
@@ -347,22 +431,26 @@ document.getElementById('serviceSelect').addEventListener('change', validateForm
 // ============== CONFIRM BOOKING ==============
 document.getElementById("confirmBtn").addEventListener("click", function() {
     if (!validateForm()) {
-        showError("Please fill in all required fields and select a time slot.");
+        showError("Please fill in all required fields including payment method.");
         return;
     }
 
-    const vet = document.querySelector('#vetContainer select')?.value;
-    const pet = document.getElementById('petSelect')?.value;
-    const service = document.getElementById('serviceSelect')?.value;
-    const notes = document.getElementById('notesField').value;
+    const formData = new FormData();
+    formData.append('pet_id', document.getElementById('petSelect').value);
+    formData.append('vet_id', document.querySelector('#vetContainer select').value);
+    formData.append('service_id', document.getElementById('serviceSelect').value);
+    formData.append('start', selectedStart);
+    formData.append('notes', document.getElementById('notesField').value);
+    formData.append('payment_method', document.getElementById('paymentMethod').value);
+    formData.append('reference_number', document.getElementById('referenceNumber').value);
+    
+    const proofFile = document.getElementById('proofOfPayment').files[0];
+    if (proofFile) {
+        formData.append('proof_of_payment', proofFile);
+    }
+    
     const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
-    if (!selectedStart) {
-        showError("Please select a time slot first.");
-        return;
-    }
-
-    // Disable button and show loading
     this.disabled = true;
     document.getElementById('btnText').style.display = 'none';
     document.getElementById('btnLoading').style.display = 'inline';
@@ -373,15 +461,8 @@ document.getElementById("confirmBtn").addEventListener("click", function() {
         headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'X-CSRFToken': csrf,
-            'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: new URLSearchParams({
-            pet_id: pet,
-            vet_id: vet,
-            service_id: service,
-            start: selectedStart,
-            notes: notes
-        })
+        body: formData
     })
     .then(async r => {
         const txt = await r.text();
@@ -396,9 +477,7 @@ document.getElementById("confirmBtn").addEventListener("click", function() {
         }
 
         if (data.success) {
-            // Show success message
             alert(data.message || "Appointment booked successfully!");
-            // Redirect to appointments list
             setTimeout(() => {
                 window.location.href = "{% url 'appointments:my_appointments' %}";
             }, 500);
@@ -430,7 +509,6 @@ function resetButton() {
     document.getElementById('btnLoading').style.display = 'none';
 }
 
-// Initial validation
 validateForm();
 </script>   
 
